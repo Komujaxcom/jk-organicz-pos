@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JK ORGANICZ POS</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1f4a34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#17261d;--green:#1f4a34;--leaf:#dfe9d2;--gold:#e6a817;--paper:#f6f7f2;--line:#d3dccb;--red:#b3402a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{background:var(--green);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline}
+header b{font-family:Georgia,serif;font-size:1.25rem;letter-spacing:.04em}
+header span{font-size:.8rem;opacity:.8}
+main{flex:1;overflow:auto;padding:12px 12px 8px}
+nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 0;border:0;background:none;font-size:1rem;color:#55665a}
+nav button.on{color:var(--green);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-left:8px solid var(--c);border-radius:10px;padding:16px 12px;text-align:left;font-size:1.05rem;font-weight:600;color:var(--ink)}
+.tile small{display:block;font-weight:400;color:#5b6c60;margin-top:4px}
+.tile:active{background:var(--leaf)}
+.cart{background:#fff;border-top:2px solid var(--green);padding:10px 12px calc(10px)}
+.cart .rows{max-height:28vh;overflow:auto}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);gap:8px}
+.row .x{border:0;background:none;color:var(--red);font-size:1.3rem;padding:0 8px}
+.pay{display:flex;gap:8px;margin:8px 0}
+.pay button,.chip{flex:1;padding:10px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:8px;font-size:.95rem}
+.pay button.on{background:var(--green);color:#fff}
+.go{width:100%;padding:16px;border:0;border-radius:10px;background:var(--gold);color:var(--ink);font-size:1.15rem;font-weight:700}
+.go:disabled{background:#e7e7e0;color:#999}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}
+.sheet{background:var(--paper);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-family:Georgia,serif}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sizes button{padding:14px 4px;border:1px solid var(--green);background:#fff;border-radius:10px;font-size:1rem;color:var(--ink)}
+.sizes button b{display:block;font-size:1.1rem}
+.loose{background:var(--leaf);border-radius:12px;padding:12px}
+.loose label{display:block;font-size:.85rem;margin:8px 0 4px;color:#33473a}
+input{width:100%;padding:12px;font-size:1.2rem;border:1px solid var(--line);border-radius:8px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:12px 16px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:1rem}
+.btn.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.del{background:#fff;color:var(--red);border:1px solid var(--red)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.big{font-size:1.8rem;font-weight:700;color:var(--green)}
+.muted{color:#5b6c60;font-size:.85rem}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;display:none;z-index:9}
+h3{margin:14px 0 8px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:12px 4px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:10px;font-size:1rem}.tabs button.on{background:var(--green);color:#fff;font-weight:700}
+.pin{text-align:center;padding-top:6vh}.pin h2{font-family:Georgia,serif;margin:0 0 4px}
+.dots{display:flex;justify-content:center;gap:14px;margin:22px 0 8px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--green)}.dots i.f{background:var(--green)}
+.err{color:var(--red);min-height:1.3em;margin-bottom:8px}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center;margin-bottom:16px}.keys button{height:64px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.5rem;color:var(--ink)}.keys button:active{background:var(--leaf)}
+select{width:100%;padding:12px;font-size:1.1rem;border:1px solid var(--line);border-radius:8px;background:#fff}
+.low{color:var(--red);font-size:.85rem;font-weight:600}
+.sync{background:var(--leaf);color:#33473a;font-size:.78rem;padding:3px 16px;min-height:1.6em}
+.install{background:var(--gold);color:var(--ink);padding:8px 16px;display:flex;align-items:center;gap:10px;font-size:.9rem}.install span{flex:1}.install button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;background:var(--green);color:#fff}.install button.x2{background:none;color:var(--ink);font-size:1.3rem;padding:0 6px}
+nav button{font-size:.88rem}textarea{width:100%;padding:12px;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit}
+</style>
+</head>
+<body>
+<header><b>JK ORGANICZ</b><span><span id="clock"></span> <button id="lock" style="display:none;margin-left:8px;border:1px solid #fff8;background:none;color:#fff;border-radius:6px;padding:4px 10px">Log out</button></span></header>
+<div id="install" class="install" style="display:none"></div>
+<div id="sync" class="sync"></div>
+<main id="main"></main>
+<div id="cartbar"></div>
+<nav>
+  <button data-v="sell" class="on">Sell</button>
+  <button data-v="orders">Orders</button>
+  <button data-v="sales" data-a="1">Sales</button>
+  <button data-v="stock" data-a="1">Stock</button>
+  <button data-v="prods" data-a="1">Products</button>
+</nav>
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/config.js"></script>
+<script>
+const CFG=window.JK_CONFIG||{};
+const KEY='jk_organicz_pos_v2';
+const COLORS=['#7aa859','#e6a817','#c46a3b','#5e8f6c','#a3b844','#8a6b4f','#4f8f8a','#b88a2e'];
+const SIZES={herb:[50,100,150],oil:[50,100,250,500,1000]};
+const mk=(id,name,type,ref)=>({id,name,type,pr:Object.fromEntries(SIZES[type].map(q=>[q,Math.round(ref*q/100)]))});
+const HERBS=['Dandelion','Soursop','Ginger','Moringa','Slippery Elm','Emla'].map((n,i)=>mk('p'+i,n,'herb',500));
+const OILS=['Castor oil','Eucalyptus oil','Tea tree oil','Lavender oil','Peppermint oil','Rosemary oil'].map((n,i)=>mk('o'+i,n,'oil',500));
+function load(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  d=d||{};['products','sales','outbox','failed','orders'].forEach(k=>d[k]=d[k]||[]);d.lv=d.lv||{};return d;
+}
+let S=load(), cart=[], pay='Cash', view='sell', cat='herb', role=(S.session&&S.role)||null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kes=n=>'KES '+Math.round(n).toLocaleString();
+const r1=n=>Math.round(n*10)/10;
+const unit=p=>p.type==='oil'?'ml':'g';
+const ref=p=>+p.pr[100];
+const qlabel=(p,q)=>p.type==='oil'&&q>=1000?(q/1000)+'L':q+unit(p);
+const priceOf=(p,q)=>+p.pr[q]||Math.round(ref(p)*q/100);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const nowIso=()=>new Date().toISOString();
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+
+/* ---------- cloud (Supabase REST, no library) ---------- */
+async function api(path,opt={},retry=true){
+  const tok=S.session&&S.session.access_token;
+  const r=await fetch(CFG.url+path,{...opt,headers:{apikey:CFG.key,'Content-Type':'application/json',Authorization:'Bearer '+(tok||CFG.key),...(opt.headers||{})}});
+  if(r.status===401&&retry&&S.session&&await refresh())return api(path,opt,false);
+  return r;
+}
+async function refresh(){
+  try{
+    const r=await fetch(CFG.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.session.refresh_token})});
+    if(!r.ok){if(r.status>=400&&r.status<500){S.session=null;S.role=null;role=null;save();render()}return false}
+    const j=await r.json();S.session={access_token:j.access_token,refresh_token:j.refresh_token,uid:j.user.id};save();return true;
+  }catch(e){return false}
+}
+async function signIn(email,pw){
+  const r=await fetch(CFG.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.msg||'Login failed. Check email and password.');
+  S.session={access_token:j.access_token,refresh_token:j.refresh_token,uid:j.user.id};
+  const q=await api('/rest/v1/staff?select=role&user_id=eq.'+j.user.id);
+  const rows=q.ok?await q.json():[];
+  if(!rows.length){S.session=null;throw new Error('This account has no role yet. Run the staff lines in schema.sql.')}
+  S.role=rows[0].role;role=S.role;save();
+}
+async function flush(){
+  while(S.outbox.length){
+    const f=S.outbox[0];let n=1;
+    if(f.op!=='delete'&&f.op!=='patch')while(n<50&&S.outbox[n]&&S.outbox[n].op===f.op&&S.outbox[n].t===f.t)n++;
+    let r;
+    try{
+      if(f.op==='patch')r=await api('/rest/v1/'+f.t+'?id=eq.'+encodeURIComponent(f.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(f.row)});
+      else if(f.op==='delete')r=await api('/rest/v1/'+f.t+'?id=eq.'+encodeURIComponent(f.id),{method:'DELETE'});
+      else r=await api('/rest/v1/'+f.t+'?on_conflict=id',{method:'POST',headers:{Prefer:(f.op==='insert'?'resolution=ignore-duplicates':'resolution=merge-duplicates')+',return=minimal'},body:JSON.stringify(S.outbox.slice(0,n).map(x=>x.row))});
+    }catch(e){return}
+    if(r.status===401||r.status>=500)return;
+    if(!r.ok){S.failed=S.failed.concat(S.outbox.slice(0,n))}
+    S.outbox.splice(0,n);save();
+  }
+}
+async function pull(){
+  const g=async p=>{let all=[],i=0;for(;;){const r=await api('/rest/v1/'+p,{headers:{Range:i+'-'+(i+999),'Range-Unit':'items'}});if(!r.ok)throw 0;const a=await r.json();all=all.concat(a);if(a.length<1000)return all;i+=1000}};
+  try{
+    const pr=await g('products?select=id,data&order=id');
+    if(role==='admin'&&!pr.length&&!S.seeded){
+      S.seeded=1;S.products=[...HERBS,...OILS];S.products.forEach(p=>S.outbox.push({op:'upsert',t:'products',row:pdata(p)}));
+    }else S.products=pr.map(x=>({id:x.id,...x.data}));
+    if(role==='admin'){
+      const y=new Date(new Date().getFullYear(),0,1).toISOString();
+      S.sales=(await g('sales?select=*&t=gte.'+y+'&order=t.desc,id')).map(x=>({id:x.id,t:x.t,pay:x.pay,total:+x.total,by:x.by_role,items:x.items}));
+      S.lv={};(await g('stock_levels?select=*&order=product_id,key')).forEach(x=>S.lv[x.product_id+'|'+x.key]={q:+x.qty,tr:!!x.tracked});
+    }
+    try{
+      const since=new Date(Date.now()-60*864e5).toISOString();
+      const prev=new Set(S.orders.map(o=>o.id));
+      S.orders=await g('orders?select=*&t=gte.'+since+'&order=t.desc,id');
+      if(S.ordersSeen&&S.orders.some(o=>o.status==='new'&&!prev.has(o.id))){toast('New online order!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+      S.ordersSeen=1;
+    }catch(e){}
+    S.synced=Date.now();save();
+  }catch(e){}
+}
+let syncing=false;
+async function sync(){
+  if(syncing||!S.session||!navigator.onLine)return;
+  syncing=true;
+  try{await flush();if(!S.outbox.length){await pull();if(S.outbox.length)await flush()}}finally{syncing=false}
+  updStatus();
+}
+function updStatus(){
+  const n=S.outbox.length,f=S.failed.length,el=$('sync');
+  if(!role){el.textContent='';return}
+  const t=S.synced?new Date(S.synced).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'never';
+  el.textContent=f?'Warning: '+f+' items could not be sent':n?n+' waiting to send'+(navigator.onLine?'':' (offline)'):(navigator.onLine?'Synced ':'Offline. Last synced ')+t;
+}
+const pdata=p=>({id:p.id,data:{name:p.name,type:p.type,pr:p.pr,low:p.low,lowPk:p.lowPk,about:p.about,benefits:p.benefits,prep:p.prep,hide:p.hide}});
+function pushProduct(p){
+  S.outbox=S.outbox.filter(o=>!(o.t==='products'&&o.row&&o.row.id===p.id));
+  S.outbox.push({op:'upsert',t:'products',row:pdata(p)});save();sync();
+}
+function movesFor(sale,sign){
+  const m=[];
+  sale.items.forEach(c=>{if(!c.pid)return;
+    if(c.pk)m.push({key:String(c.pk),delta:sign*c.qty,pid:c.pid});
+    else if(c.amt)m.push({key:'loose',delta:r1(sign*c.amt*c.qty),pid:c.pid})});
+  return m;
+}
+function queueMoves(arr,reason,saleId){
+  arr.forEach(m=>S.outbox.push({op:'insert',t:'stock_moves',row:{id:uid(),t:nowIso(),product_id:m.pid,key:m.key,delta:m.delta,reason,sale_id:saleId||null}}));
+}
+function lvl(pid,key){
+  const b=S.lv[pid+'|'+key]||{q:0,tr:false};let q=b.q,tr=b.tr;
+  S.outbox.forEach(o=>{if(o.t==='stock_moves'&&o.row.product_id===pid&&o.row.key===key){q+=+o.row.delta;if(o.row.reason==='restock'||o.row.reason==='set')tr=true}});
+  return {q:r1(q),tr};
+}
+function voidSale(id){
+  const s=S.sales.find(x=>x.id==id);if(!s)return;
+  if(S.outbox.some(o=>o.t==='sales'&&o.row.id===id))
+    S.outbox=S.outbox.filter(o=>!((o.t==='sales'&&o.row.id===id)||(o.t==='stock_moves'&&o.row.sale_id===id)));
+  else{S.outbox.push({op:'delete',t:'sales',id});queueMoves(movesFor(s,1),'void',null)}
+  S.sales=S.sales.filter(x=>x.id!==id);save();render();sync().then(()=>{if(view!=='sell')render()});
+}
+
+/* ---------- views ---------- */
+/* ---------- views ---------- */
+function render(){
+  document.querySelector('nav').style.display=role?'flex':'none';
+  document.querySelectorAll('nav [data-a]').forEach(b=>b.style.display=role==='admin'?'':'none');
+  const nn=S.orders.filter(o=>o.status==='new').length;document.querySelector('nav [data-v=orders]').textContent='Orders'+(nn?' ('+nn+')':'');
+  $('lock').style.display=role?'inline-block':'none';
+  if(!role){renderLogin();updStatus();return}
+  if(role!=='admin'&&view!=='orders')view='sell';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  if(view==='sell')renderSell();else if(view==='sales')renderSales();else if(view==='orders')renderOrders();else if(view==='stock')renderStock();else renderProds();
+  renderCart();updStatus();
+}
+function renderSell(){
+  const list=S.products.filter(p=>p.type===cat);
+  $('main').innerHTML=`<div class="tabs"><button data-c="herb" class="${cat==='herb'?'on':''}">Herbs &amp; powders</button><button data-c="oil" class="${cat==='oil'?'on':''}">Essential oils</button></div><div class="grid">`
+    +list.map((p,i)=>`<button class="tile" style="--c:${COLORS[i%COLORS.length]}" data-id="${p.id}">${esc(p.name)}<small>${kes(ref(p))} per 100${unit(p)}</small></button>`).join('')+'</div>'
+    +(list.length?'':'<p class="muted">Nothing here yet. Add products under Products.</p>');
+  $('main').querySelectorAll('.tile').forEach(b=>b.onclick=()=>openSale(b.dataset.id));
+  $('main').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderSell()});
+}
+function renderCart(){
+  const bar=$('cartbar');
+  if(view!=='sell'||!role){bar.innerHTML='';return}
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  bar.innerHTML=`<div class="cart"><div class="rows">${cart.map((c,i)=>
+    `<div class="row"><span>${esc(c.name)} <span class="muted">${esc(c.label)}${c.qty>1?' x'+c.qty:''}</span></span><span>${kes(c.price*c.qty)}<button class="x" data-i="${i}">&times;</button></span></div>`).join('')
+    ||'<div class="muted">Tap a product to start a sale.</div>'}</div>
+    <div class="pay">${['Cash','M-Pesa','Other'].map(m=>`<button data-m="${m}" class="${pay===m?'on':''}">${m}</button>`).join('')}</div>
+    <button class="go" id="done" ${cart.length?'':'disabled'}>Complete sale ${total?kes(total):''}</button></div>`;
+  bar.querySelectorAll('.x').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.i,1);renderCart()});
+  bar.querySelectorAll('.pay button').forEach(b=>b.onclick=()=>{pay=b.dataset.m;renderCart()});
+  $('done').onclick=()=>{
+    const sale={id:'s'+uid(),t:nowIso(),pay,total,by:role,items:cart.map(c=>({...c}))};
+    S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay,total,by_role:role,items:sale.items}});
+    queueMoves(movesFor(sale,-1),'sale',sale.id);
+    if(role==='admin')S.sales.unshift(sale);
+    save();toast('Sale saved: '+kes(total));cart=[];renderCart();updStatus();sync();
+  };
+}
+
+/* ---------- sell sheet ---------- */
+function openSale(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const oil=p.type==='oil',u=unit(p);
+  openSheet(`<h2>${esc(p.name)}</h2>
+  <div class="sizes">${SIZES[p.type].map(q=>
+    `<button data-q="${q}"><b>${qlabel(p,q)}</b>${kes(priceOf(p,q))}</button>`).join('')}</div>
+  <div class="loose"><b>${oil?'Any amount':'Loose powder'}</b> <span class="muted">(${kes(ref(p))} per 100${u})</span>
+    <label>Client has (KES)</label><input id="amt" type="number" inputmode="decimal" placeholder="e.g. 50">
+    <label>${oil?'Measure out (ml)':'Weigh out (grams)'}</label><input id="gr" type="number" inputmode="decimal" placeholder="e.g. 10">
+    <div class="muted" id="lt" style="margin-top:6px;min-height:1.2em"></div>
+    <div style="margin-top:6px"><button class="go" id="addLoose" disabled>Add ${oil?'oil':'loose'}</button></div></div>`);
+  const amt=$('amt'),gr=$('gr'),add=$('addLoose'),per=ref(p)/100;
+  const upd=()=>{add.disabled=!(+amt.value>0&&+gr.value>0);$('lt').textContent=oil&&+gr.value>=1000?'= '+r1(gr.value/1000)+' litres':''};
+  amt.oninput=()=>{gr.value=amt.value&&per?r1(amt.value/per):'';upd()};
+  gr.oninput=()=>{amt.value=gr.value?Math.round(gr.value*per):'';upd()};
+  add.onclick=()=>{cart.push({name:p.name,label:`loose ${r1(gr.value)}${u}`,price:Math.round(amt.value),qty:1,cat:p.type,pid:p.id,amt:r1(gr.value)});closeSheet();renderCart()};
+  $('sheet').querySelectorAll('.sizes button').forEach(b=>b.onclick=()=>{
+    const q=+b.dataset.q,label=qlabel(p,q)+(oil?'':' packet'),price=priceOf(p,q);
+    const ex=cart.find(c=>c.name===p.name&&c.label===label);
+    if(ex)ex.qty++;else cart.push({name:p.name,label,price,qty:1,cat:p.type,pid:p.id,amt:q,pk:q});
+    closeSheet();renderCart();
+  });
+}
+
+/* ---------- sales ---------- */
+function renderSales(){
+  const today=new Date().toDateString();
+  const ts=S.sales.filter(s=>new Date(s.t).toDateString()===today);
+  const sum=a=>a.reduce((x,s)=>x+s.total,0);
+  const by=m=>sum(ts.filter(s=>s.pay===m));
+  const oilT=ts.reduce((a,s)=>a+s.items.filter(i=>i.cat==='oil').reduce((x,i)=>x+i.price*i.qty,0),0);
+  $('main').innerHTML=`<div class="card"><div class="muted">Today (${ts.length} sales)</div><div class="big">${kes(sum(ts))}</div>
+    <div class="muted">Cash ${kes(by('Cash'))} | M-Pesa ${kes(by('M-Pesa'))} | Other ${kes(by('Other'))}</div>
+    <div class="muted">Herbs ${kes(sum(ts)-oilT)} | Oils ${kes(oilT)}</div></div>
+    ${salesPeriodsCard()}<button class="btn alt" id="csv">Export this year's sales (CSV)</button>
+    <h3>Today's sales</h3>`+(ts.map(s=>`<div class="card"><div class="row" style="border:0"><b>${new Date(s.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${esc(s.pay)}${s.by==='assistant'?' (assistant)':''}</b><b>${kes(s.total)}</b></div>
+    <div class="muted">${s.items.map(i=>esc(i.name)+' '+esc(i.label)+(i.qty>1?' x'+i.qty:'')).join(', ')}</div>
+    <button class="btn del" data-d="${s.id}" style="margin-top:8px;padding:6px 12px">Delete</button></div>`).join('')||'<p class="muted">No sales yet today.</p>');
+  $('csv').onclick=exportCSV;
+  $('main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.c){voidSale(b.dataset.d)}
+    else{b.dataset.c=1;b.textContent='Tap again to confirm'}
+  });
+}
+function exportCSV(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['Date','Time','Payment','Section','Product','Item','Qty','Line total']];
+  S.sales.forEach(s=>{const d=new Date(s.t);s.items.forEach(i=>rows.push([d.toLocaleDateString(),d.toLocaleTimeString(),s.pay,i.cat==='oil'?'Oil':'Herb',i.name,i.label,i.qty,i.price*i.qty]))});
+  const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jk-organicz-sales.csv';a.click();
+}
+
+/* ---------- products ---------- */
+function prodCard(p){return `<div class="card row" style="border-bottom:1px solid var(--line)"><span><b>${esc(p.name)}</b><br><span class="muted">${SIZES[p.type].map(q=>qlabel(p,q)+' '+kes(priceOf(p,q))).join(' | ')}</span></span><button class="btn alt" data-e="${p.id}">Edit</button></div>`}
+function renderProds(){
+  $('main').innerHTML='<div class="two"><button class="btn" id="nh">Add herb</button><button class="btn" id="no">Add oil</button></div>'
+    +'<h3>Herbs &amp; powders</h3>'+S.products.filter(p=>p.type==='herb').map(prodCard).join('')
+    +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(prodCard).join('');
+  $('nh').onclick=()=>editProd(null,'herb');$('no').onclick=()=>editProd(null,'oil');
+  $('main').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editProd(b.dataset.e));
+}
+function editProd(id,type){
+  const ex=S.products.find(x=>x.id===id);
+  const t=ex?ex.type:type,u=t==='oil'?'ml':'g',pr=ex?ex.pr:{};
+  const qs=SIZES[t].filter(q=>q!==100);
+  openSheet(`<h2>${id?'Edit':'New'} ${t==='oil'?'oil':'herb'}</h2>
+  <label class="muted">Name</label><input id="n" value="${ex?esc(ex.name):''}">
+  <label class="muted">Price per 100${u} (KES). This sets the rate for any amount</label><input id="a100" type="number" inputmode="decimal" value="${pr[100]||''}">
+  <div class="two">${qs.map(q=>`<div><label class="muted">${qlabel({type:t},q)}${t==='oil'?'':' packet'}</label><input id="s${q}" type="number" inputmode="decimal" value="${pr[q]||''}"></div>`).join('')}</div>
+  <p class="muted">Other sizes fill in from the 100${u} price. Change one to set your own price.</p>
+  <b style="display:block;margin-top:14px">Online shop page</b>
+  <label class="muted">About this product</label><textarea id="ab" rows="2">${esc((ex&&ex.about)||'')}</textarea>
+  <label class="muted">Benefits (one per line)</label><textarea id="be" rows="3">${esc((ex&&ex.benefits)||'')}</textarea>
+  <label class="muted">How to prepare (one step per line)</label><textarea id="pp" rows="3">${esc((ex&&ex.prep)||'')}</textarea>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="hd" style="width:auto" ${ex&&ex.hide?'checked':''}> Hide from online shop</label>
+  <div class="two"><button class="btn" id="sv">Save</button>${id?'<button class="btn del" id="rm">Delete</button>':'<button class="btn alt" id="cx">Cancel</button>'}</div>`);
+  qs.forEach(q=>$('s'+q).oninput=()=>$('s'+q).dataset.t=1);
+  $('a100').oninput=()=>{const v=+$('a100').value;qs.forEach(q=>{const el=$('s'+q);if(!el.dataset.t)el.value=v?Math.round(v*q/100):''})};
+  $('sv').onclick=()=>{
+    const name=$('n').value.trim(),a=+$('a100').value;
+    if(!name||!(a>0)){toast('Enter a name and a 100'+u+' price');return}
+    const np={100:a};qs.forEach(q=>np[q]=+$('s'+q).value||Math.round(a*q/100));
+    const xf={about:$('ab').value.trim(),benefits:$('be').value.trim(),prep:$('pp').value.trim(),hide:$('hd').checked};
+    let pp=ex;if(ex){Object.assign(ex,{name,pr:np},xf)}else{pp={id:'x'+uid(),name,type:t,pr:np,...xf};S.products.push(pp)}
+    pushProduct(pp);closeSheet();cat=t;render();
+  };
+  if(id)$('rm').onclick=()=>{if($('rm').dataset.c){S.products=S.products.filter(x=>x.id!==id);S.outbox.push({op:'delete',t:'products',id});save();closeSheet();render();sync()}else{$('rm').dataset.c=1;$('rm').textContent='Tap again'}};
+  else $('cx').onclick=closeSheet;
+}
+
+/* ---------- login ---------- */
+function renderLogin(){
+  $('cartbar').innerHTML='';
+  if(!CFG.url||!CFG.key){$('main').innerHTML='<div class="card"><b>Cloud not connected yet</b><p class="muted">Open config.js, paste your Supabase project URL and key, and upload it again.</p></div>';return}
+  $('main').innerHTML=`<div class="pin"><h2>JK ORGANICZ</h2><div class="muted">Log in to start</div>
+  <div style="text-align:left;margin-top:16px"><label class="muted">Email</label><input id="em" type="email" autocomplete="username" value="${esc(S.email||'')}">
+  <label class="muted" style="display:block;margin-top:10px">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+  <div class="err" id="le" style="margin-top:10px"></div><button class="go" id="li">Log in</button></div>`;
+  $('li').onclick=async()=>{
+    $('li').disabled=true;$('le').textContent='';
+    try{S.email=$('em').value.trim();await signIn(S.email,$('pw').value);view='sell';render();sync().then(()=>render())}
+    catch(e){$('le').textContent=navigator.onLine?e.message:'No internet. Connect once to log in.';$('li').disabled=false}
+  };
+}
+
+/* ---------- stock (admin) ---------- */
+const fq=(p,v)=>v>=1000?r1(v/1000)+(p.type==='oil'?' L':' kg'):r1(v)+unit(p);
+const PKLOW=5;
+function periodTotals(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  const wk=new Date(y,m,n.getDate()-((n.getDay()+6)%7));wk.setHours(0,0,0,0);
+  const t=d=>{const a=S.sales.filter(s=>new Date(s.t)>=d);return {n:a.length,v:a.reduce((x,s)=>x+s.total,0)}};
+  return {wk:t(wk),mo:t(new Date(y,m,1)),yr:t(new Date(y,0,1))};
+}
+function salesPeriodsCard(){
+  const t=periodTotals();
+  return '<div class="card"><b>Sales totals</b>'+[['This week','wk'],['This month','mo'],['This year','yr']].map(([l,k])=>
+    `<div class="row"><span>${l} <span class="muted">(${t[k].n} sales)</span></span><b>${kes(t[k].v)}</b></div>`).join('')+'<div class="muted" style="margin-top:6px">Week starts on Monday.</div></div>';
+}
+function stockInfo(p){
+  const lowPk=p.lowPk??PKLOW;
+  const rows=SIZES[p.type].map(s=>({s,...lvl(p.id,String(s))})).filter(x=>x.tr);
+  const lo=lvl(p.id,'loose');
+  return {rows,lowPk,lo,flags:rows.some(x=>x.q<=lowPk)||(lo.tr&&lo.q<=(p.low??500))};
+}
+function valuationCard(){
+  let vH=0,vO=0,pkN=0,gH=0,mO=0;
+  S.products.forEach(p=>{
+    let v=0;const i=stockInfo(p);
+    i.rows.forEach(x=>{const q=Math.max(0,x.q);v+=q*priceOf(p,x.s);pkN+=q});
+    if(i.lo.tr){const q=Math.max(0,i.lo.q);v+=q*ref(p)/100;if(p.type==='oil')mO+=q;else gH+=q}
+    if(p.type==='oil')vO+=v;else vH+=v;
+  });
+  return `<div class="card"><div class="muted">Stock value at selling prices</div><div class="big">${kes(vH+vO)}</div>
+    <div class="row"><span>Herbs &amp; powders</span><b>${kes(vH)}</b></div>
+    <div class="row"><span>Essential oils</span><b>${kes(vO)}</b></div>
+    <div class="row"><span>Sachets and bottles in stock</span><b>${pkN.toLocaleString()}</b></div>
+    <div class="row"><span>Loose powder</span><b>${fq({type:'herb'},gH)}</b></div>
+    <div class="row"><span>Loose oil</span><b>${fq({type:'oil'},mO)}</b></div></div>`;
+}
+function renderStock(){
+  const row=p=>{const i=stockInfo(p);
+    const pkTxt=i.rows.length?i.rows.map(x=>`<span class="${x.q<=i.lowPk?'low':''}">${qlabel(p,x.s)} x ${x.q}</span>`).join(' | '):'no counts yet';
+    const lo=i.lo.tr?`<br><span class="${i.lo.q<=(p.low??500)?'low':'muted'}">Loose: ${fq(p,Math.max(0,i.lo.q))}</span>`:'';
+    return `<div class="card row" style="border-bottom:1px solid var(--line);align-items:flex-start"><span><b>${esc(p.name)}</b><br><span class="muted">${pkTxt}</span>${lo}</span><button class="btn alt" data-s="${p.id}">Update</button></div>`};
+  const n=S.products.filter(p=>stockInfo(p).flags).length;
+  $('main').innerHTML=`<div class="card"><div class="muted">Products running low</div><div class="big">${n}</div></div>
+    <h3>Herbs &amp; powders</h3>`+S.products.filter(p=>p.type==='herb').map(row).join('')
+    +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(row).join('')+'<h3>Totals</h3>'+valuationCard()+salesPeriodsCard();
+  $('main').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>editStock(b.dataset.s));
+}
+function editStock(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const u=unit(p),big=u==='g'?'kg':'L',word=p.type==='oil'?'bottles':'sachets';
+  const now=k=>{const l=lvl(p.id,k);return l.tr?(k==='loose'?fq(p,Math.max(0,l.q)):l.q):'not set'};
+  openSheet(`<h2>${esc(p.name)}</h2>
+  <b>How many ${word} of each size</b>
+  ${SIZES[p.type].map(q=>`<div class="row"><span>${qlabel(p,q)} ${word}<br><span class="muted">now: ${now(String(q))}</span></span><input id="k${q}" type="number" inputmode="numeric" placeholder="0" style="width:110px"></div>`).join('')}
+  <b style="display:block;margin-top:14px">Loose ${u==='g'?'powder':'oil'}</b><span class="muted">now: ${now('loose')}</span>
+  <div class="two" style="margin-top:6px"><input id="sa" type="number" inputmode="decimal" placeholder="e.g. 2"><select id="su"><option value="1">${u}</option><option value="1000">${big}</option></select></div>
+  <p class="muted">Leave any box empty to keep it as it is.</p>
+  <div class="two"><button class="btn" id="sadd">Add to stock</button><button class="btn alt" id="sset">Set totals</button></div>
+  <b style="display:block;margin-top:16px">Warn me when</b>
+  <div class="two"><div><label class="muted">${word} below</label><input id="sw" type="number" inputmode="numeric" value="${p.lowPk??PKLOW}"></div>
+  <div><label class="muted">Loose below (${u})</label><input id="sl" type="number" inputmode="decimal" value="${p.low??500}"></div></div>
+  <button class="btn alt" id="slv" style="margin-top:8px">Save warning levels</button>`);
+  const apply=add=>{
+    const mv=[],reason=add?'restock':'set';
+    SIZES[p.type].forEach(q=>{const v=$('k'+q).value;if(v==='')return;const n=Math.max(0,Math.round(+v));mv.push({pid:p.id,key:String(q),delta:add?n:n-lvl(p.id,String(q)).q})});
+    const lv=$('sa').value;
+    if(lv!==''){const l=(+lv)*(+$('su').value);mv.push({pid:p.id,key:'loose',delta:r1(add?l:l-lvl(p.id,'loose').q)})}
+    if(!mv.length){toast('Enter an amount');return}
+    queueMoves(mv,reason,null);save();closeSheet();render();sync().then(()=>{if(view==='stock')render()});
+  };
+  $('sadd').onclick=()=>apply(true);$('sset').onclick=()=>apply(false);
+  $('slv').onclick=()=>{p.lowPk=Math.max(0,Math.round(+$('sw').value||0));p.low=+$('sl').value||0;pushProduct(p);closeSheet();render()};
+}
+
+/* ---------- online orders ---------- */
+let ofilter='new';
+const OSTAT={new:'New',confirmed:'Confirmed',dispatched:'Dispatched',delivered:'Delivered',cancelled:'Cancelled'};
+const waNum=ph=>{let d=String(ph).replace(/\D/g,'');if(d.startsWith('0'))d='254'+d.slice(1);else if(d.length===9)d='254'+d;return d};
+function cleanItems(o){
+  return (Array.isArray(o.items)?o.items:[]).map(i=>{
+    const p=S.products.find(x=>x.id===String(i.pid)),size=+i.size||0;
+    return {name:String(i.name||'').slice(0,80),label:String(i.label||'').slice(0,20),qty:Math.max(0,Math.min(999,Math.round(+i.qty)||0)),
+      pid:p?p.id:'',size,cat:p?p.type:(i.cat==='oil'?'oil':'herb'),price:p&&size?priceOf(p,size):(+i.price||0)};
+  }).filter(i=>i.qty>0);
+}
+function setStatus(o,st){
+  o.status=st;
+  S.outbox=S.outbox.filter(x=>!(x.op==='patch'&&x.t==='orders'&&x.id===o.id));
+  S.outbox.push({op:'patch',t:'orders',id:o.id,row:{status:st}});
+  save();render();sync().then(()=>{if(view==='orders')render()});
+}
+function deliverOrder(o,payM){
+  if(o.status==='delivered')return;
+  const items=cleanItems(o).map(i=>({name:i.name,label:i.label,price:i.price,qty:i.qty,cat:i.cat,pid:i.pid,amt:i.size,pk:i.pid&&i.size?i.size:undefined}));
+  const total=items.reduce((a,c)=>a+c.price*c.qty,0);
+  const sale={id:'s'+uid(),t:nowIso(),pay:payM,total,by:role,items};
+  S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay:payM,total,by_role:role,items}});
+  queueMoves(movesFor(sale,-1),'sale',sale.id);
+  if(role==='admin')S.sales.unshift(sale);
+  closeSheet();toast('Delivered. Sale recorded: '+kes(total));setStatus(o,'delivered');
+}
+function renderOrders(){
+  const grp={new:o=>o.status==='new',active:o=>o.status==='confirmed'||o.status==='dispatched',done:o=>o.status==='delivered'||o.status==='cancelled'};
+  const cnt=k=>S.orders.filter(grp[k]).length;
+  const shown=S.orders.filter(grp[ofilter]);
+  $('main').innerHTML=`<div class="tabs">${[['new','New'],['active','In progress'],['done','Done']].map(([k,l])=>`<button data-f="${k}" class="${ofilter===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`
+  +(shown.map(o=>{
+    const it=cleanItems(o),tot=it.reduce((a,i)=>a+i.price*i.qty,0);
+    const when=new Date(o.t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const tel=String(o.phone).replace(/[^\d+]/g,'');
+    const btn=(a,l,c)=>`<button class="btn ${c||''}" data-o="${esc(o.id)}" data-a="${a}" style="margin-top:8px;margin-right:6px">${l}</button>`;
+    let b='';
+    if(o.status==='new')b=btn('confirm','Confirm')+btn('cancel','Cancel','del');
+    else if(o.status==='confirmed')b=btn('dispatch','Mark dispatched')+btn('cancel','Cancel','del');
+    else if(o.status==='dispatched')b=btn('deliver','Delivered and paid')+btn('cancel','Cancel','del');
+    else if(role==='admin')b=btn('del','Delete','del');
+    return `<div class="card"><div class="row" style="border:0"><b>#${esc(String(o.id).slice(-5).toUpperCase())} ${esc(o.name)}</b><span class="muted">${when}</span></div>
+    <div>${it.map(i=>esc(i.name)+' '+esc(i.label)+' x '+i.qty).join('<br>')}</div>
+    <div class="muted" style="margin-top:6px"><a href="tel:${esc(tel)}">${esc(o.phone)}</a> | <a href="https://wa.me/${waNum(o.phone)}" target="_blank" rel="noopener">WhatsApp</a></div>
+    <div class="muted">${esc(o.address)}</div>${o.note?`<div class="muted">Note: ${esc(o.note)}</div>`:''}
+    <div class="row" style="border:0"><b>${kes(tot)}</b><span class="muted">${OSTAT[o.status]||esc(o.status)}</span></div>${b}</div>`}).join('')||'<p class="muted">No orders here.</p>')
+  +(role==='admin'?`<div class="card"><div class="muted">Customer shop link</div><b>${esc(location.origin)}/shop</b><div><button class="btn alt" id="cp" style="margin-top:8px">Copy link</button></div></div>`:'');
+  $('main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ofilter=b.dataset.f;renderOrders()});
+  if($('cp'))$('cp').onclick=()=>{try{navigator.clipboard.writeText(location.origin+'/shop');toast('Link copied')}catch(e){toast('Copy it by hand')}};
+  $('main').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const o=S.orders.find(x=>x.id===b.dataset.o);if(!o)return;const a=b.dataset.a;
+    if(a==='confirm')setStatus(o,'confirmed');
+    else if(a==='dispatch')setStatus(o,'dispatched');
+    else if(a==='deliver'){openSheet(`<h2>How did the customer pay?</h2><div class="pay">${['Cash','M-Pesa','Other'].map(m=>`<button data-m="${m}">${m}</button>`).join('')}</div><p class="muted">This records the sale and takes the items off your stock.</p>`);
+      $('sheet').querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>deliverOrder(o,x.dataset.m))}
+    else if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm'}
+    else if(a==='cancel')setStatus(o,'cancelled');
+    else if(a==='del'){S.orders=S.orders.filter(x=>x.id!==o.id);S.outbox.push({op:'delete',t:'orders',id:o.id});save();renderOrders();sync()}
+  });
+}
+
+/* ---------- shell ---------- */
+function openSheet(h){$('sheet').innerHTML=h;$('bg').style.display='flex'}
+function closeSheet(){$('bg').style.display='none'}
+$('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();if(view!=='sell')sync().then(()=>{if(view!=='sell')render()})});
+$('lock').onclick=()=>{S.session=null;S.role=null;role=null;cart=[];S.sales=[];S.lv={};S.orders=[];save();render()};
+setInterval(()=>$('clock').textContent=new Date().toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}),1000);
+setInterval(()=>{if(role&&$('bg').style.display!=='flex')sync().then(()=>{if($('bg').style.display!=='flex')render()})},30000);
+window.addEventListener('online',()=>sync().then(()=>render()));
+let dip=null,hideInst=false;
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+function updInstall(){
+  const el=$('install'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(standalone()||hideInst||!(dip||ios)){el.style.display='none';return}
+  el.style.display='flex';
+  el.innerHTML=dip?'<span>Install JK ORGANICZ on this phone</span><button id="ib">Install</button><button class="x2" id="ix">&times;</button>'
+    :'<span>To install: tap the Share button, then Add to Home Screen</span><button class="x2" id="ix">&times;</button>';
+  $('ix').onclick=()=>{hideInst=true;updInstall()};
+  if(dip)$('ib').onclick=async()=>{dip.prompt();try{await dip.userChoice}catch(e){}dip=null;updInstall()};
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;updInstall()});
+window.addEventListener('appinstalled',()=>{dip=null;updInstall()});
+updInstall();
+render();
+if(role)sync().then(()=>render());
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>

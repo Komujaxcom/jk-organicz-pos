@@ -6,6 +6,11 @@
 <title>JK ORGANICZ | Herbs and Essential Oils</title>
 <meta name="description" content="Natural herbal powders and essential oils from JK ORGANICZ. Order online for delivery.">
 <meta name="theme-color" content="#1f4a34">
+<link rel="manifest" href="/shop-manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JK Shop">
 <style>
 :root{--ink:#17261d;--green:#1f4a34;--leaf:#dfe9d2;--gold:#e6a817;--paper:#f6f7f2;--line:#d3dccb;--red:#b3402a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -49,15 +54,17 @@ input,textarea{width:100%;padding:12px;font-size:1rem;border:1px solid var(--lin
 .err{color:var(--red);min-height:1.2em;margin-top:8px;font-size:.9rem}
 .muted{color:#5b6c60;font-size:.85rem}
 .hp{position:absolute;left:-9999px;opacity:0}
+.install{background:var(--gold);color:var(--ink);padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:.92rem}.install span{flex:1}.install button{border:0;border-radius:8px;padding:9px 16px;font-weight:700;background:var(--green);color:#fff}.install button.x2{background:none;color:var(--ink);font-size:1.3rem;padding:0 6px}
 </style>
 </head>
 <body>
 <header><b>JK ORGANICZ</b><span>Natural herbs &amp; essential oils. Order online, no account needed.</span></header>
+<div id="install" class="install" style="display:none"></div>
 <div class="wrap"><div class="tabs" id="tabs"></div><div id="list"></div></div>
 <div class="note">The information on this page is general guidance based on traditional use. It is not medical advice. Please speak to a doctor before use if you are pregnant, breastfeeding, taking medication or have a health condition.</div>
 <div id="bar"></div>
 <div class="bg" id="bg"><div class="sheet" id="sheet"></div></div>
-<script src="config.js"></script>
+<script src="/config.js"></script>
 <script>
 const CFG=window.JK_CONFIG||{};
 const COLORS=['#7aa859','#e6a817','#c46a3b','#5e8f6c','#a3b844','#8a6b4f','#4f8f8a','#b88a2e'];
@@ -159,6 +166,21 @@ async function place(){
 }
 function closeSheet(){$('bg').style.display='none'}
 $('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
+let dip=null,hideInst=false;
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+function updInstall(){
+  const el=$('install'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(standalone()||hideInst||!(dip||ios)){el.style.display='none';return}
+  el.style.display='flex';
+  el.innerHTML=dip?'<span>Add JK ORGANICZ to your home screen</span><button id="ib">Install</button><button class="x2" id="ix">&times;</button>'
+    :'<span>To add to your home screen: tap Share, then Add to Home Screen</span><button class="x2" id="ix">&times;</button>';
+  $('ix').onclick=()=>{hideInst=true;updInstall()};
+  if(dip)$('ib').onclick=async()=>{dip.prompt();try{await dip.userChoice}catch(e){}dip=null;updInstall()};
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;updInstall()});
+window.addEventListener('appinstalled',()=>{dip=null;updInstall()});
+updInstall();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 if(!CFG.url||!CFG.key){$('list').innerHTML='<p class="muted">This shop is not connected yet.</p>'}else load();
 </script>
 </body>
