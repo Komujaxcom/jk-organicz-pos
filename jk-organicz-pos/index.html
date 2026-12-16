@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JK ORGANICZ POS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f4a34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#17261d;--green:#1f4a34;--leaf:#dfe9d2;--gold:#e6a817;--paper:#f6f7f2;--line:#d3dccb;--red:#b3402a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{background:var(--green);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline}
+header b{font-family:Georgia,serif;font-size:1.25rem;letter-spacing:.04em}
+header span{font-size:.8rem;opacity:.8}
+main{flex:1;overflow:auto;padding:12px 12px 8px}
+nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 0;border:0;background:none;font-size:1rem;color:#55665a}
+nav button.on{color:var(--green);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-left:8px solid var(--c);border-radius:10px;padding:16px 12px;text-align:left;font-size:1.05rem;font-weight:600;color:var(--ink)}
+.tile small{display:block;font-weight:400;color:#5b6c60;margin-top:4px}
+.tile:active{background:var(--leaf)}
+.cart{background:#fff;border-top:2px solid var(--green);padding:10px 12px calc(10px)}
+.cart .rows{max-height:28vh;overflow:auto}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);gap:8px}
+.row .x{border:0;background:none;color:var(--red);font-size:1.3rem;padding:0 8px}
+.pay{display:flex;gap:8px;margin:8px 0}
+.pay button,.chip{flex:1;padding:10px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:8px;font-size:.95rem}
+.pay button.on{background:var(--green);color:#fff}
+.go{width:100%;padding:16px;border:0;border-radius:10px;background:var(--gold);color:var(--ink);font-size:1.15rem;font-weight:700}
+.go:disabled{background:#e7e7e0;color:#999}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}
+.sheet{background:var(--paper);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-family:Georgia,serif}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sizes button{padding:14px 4px;border:1px solid var(--green);background:#fff;border-radius:10px;font-size:1rem;color:var(--ink)}
+.sizes button b{display:block;font-size:1.1rem}
+.loose{background:var(--leaf);border-radius:12px;padding:12px}
+.loose label{display:block;font-size:.85rem;margin:8px 0 4px;color:#33473a}
+input{width:100%;padding:12px;font-size:1.2rem;border:1px solid var(--line);border-radius:8px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:12px 16px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:1rem}
+.btn.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.del{background:#fff;color:var(--red);border:1px solid var(--red)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.big{font-size:1.8rem;font-weight:700;color:var(--green)}
+.muted{color:#5b6c60;font-size:.85rem}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;display:none;z-index:9}
+h3{margin:14px 0 8px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:12px 4px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:10px;font-size:1rem}.tabs button.on{background:var(--green);color:#fff;font-weight:700}
+.pin{text-align:center;padding-top:6vh}.pin h2{font-family:Georgia,serif;margin:0 0 4px}
+.dots{display:flex;justify-content:center;gap:14px;margin:22px 0 8px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--green)}.dots i.f{background:var(--green)}
+.err{color:var(--red);min-height:1.3em;margin-bottom:8px}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center;margin-bottom:16px}.keys button{height:64px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.5rem;color:var(--ink)}.keys button:active{background:var(--leaf)}
+select{width:100%;padding:12px;font-size:1.1rem;border:1px solid var(--line);border-radius:8px;background:#fff}
+.low{color:var(--red);font-size:.85rem;font-weight:600}
+</style>
+</head>
+<body>
+<header><b>JK ORGANICZ</b><span><span id="clock"></span> <button id="lock" style="display:none;margin-left:8px;border:1px solid #fff8;background:none;color:#fff;border-radius:6px;padding:4px 10px">Lock</button></span></header>
+<main id="main"></main>
+<div id="cartbar"></div>
+<nav>
+  <button data-v="sell" class="on">Sell</button>
+  <button data-v="sales">Sales</button>
+  <button data-v="stock">Stock</button>
+  <button data-v="prods">Products</button>
+</nav>
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='jk_organicz_pos_v1';
+const COLORS=['#7aa859','#e6a817','#c46a3b','#5e8f6c','#a3b844','#8a6b4f','#4f8f8a','#b88a2e'];
+const SIZES={herb:[50,100,150],oil:[50,100,250,500,1000]};
+const mk=(id,name,type,ref)=>({id,name,type,pr:Object.fromEntries(SIZES[type].map(q=>[q,Math.round(ref*q/100)]))});
+const HERBS=['Dandelion','Soursop','Ginger','Moringa','Slippery Elm','Emla'].map((n,i)=>mk('p'+i,n,'herb',500));
+const OILS=['Castor oil','Eucalyptus oil','Tea tree oil','Lavender oil','Peppermint oil','Rosemary oil'].map((n,i)=>mk('o'+i,n,'oil',500));
+let S=load(), cart=[], pay='Cash', view='sell', cat='herb', role=null;
+
+function load(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!d||!d.products)d={products:[...HERBS,...OILS],sales:[],oils:1};
+  d.products.forEach(p=>{if(!p.type)p.type='herb';if(!p.pr)p.pr={50:p.p50,100:p.p100,150:p.p150}});
+  if(!d.oils){d.products.push(...OILS);d.oils=1}
+  if(!d.pins)d.pins={};
+  return d;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kes=n=>'KES '+Math.round(n).toLocaleString();
+const r1=n=>Math.round(n*10)/10;
+const unit=p=>p.type==='oil'?'ml':'g';
+const ref=p=>+p.pr[100];
+const qlabel=(p,q)=>p.type==='oil'&&q>=1000?(q/1000)+'L':q+unit(p);
+const priceOf=(p,q)=>+p.pr[q]||Math.round(ref(p)*q/100);
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
+
+/* ---------- views ---------- */
+function render(){
+  document.querySelector('nav').style.display=role==='admin'?'flex':'none';
+  $('lock').style.display=role?'inline-block':'none';
+  if(!role){renderLogin();return}
+  if(role!=='admin')view='sell';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  if(view==='sell')renderSell();else if(view==='sales')renderSales();else if(view==='stock')renderStock();else renderProds();
+  renderCart();
+}
+function renderSell(){
+  const list=S.products.filter(p=>p.type===cat);
+  $('main').innerHTML=`<div class="tabs"><button data-c="herb" class="${cat==='herb'?'on':''}">Herbs &amp; powders</button><button data-c="oil" class="${cat==='oil'?'on':''}">Essential oils</button></div><div class="grid">`
+    +list.map((p,i)=>`<button class="tile" style="--c:${COLORS[i%COLORS.length]}" data-id="${p.id}">${esc(p.name)}<small>${kes(ref(p))} per 100${unit(p)}</small></button>`).join('')+'</div>'
+    +(list.length?'':'<p class="muted">Nothing here yet. Add products under Products.</p>');
+  $('main').querySelectorAll('.tile').forEach(b=>b.onclick=()=>openSale(b.dataset.id));
+  $('main').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderSell()});
+}
+function renderCart(){
+  const bar=$('cartbar');
+  if(view!=='sell'||!role){bar.innerHTML='';return}
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  bar.innerHTML=`<div class="cart"><div class="rows">${cart.map((c,i)=>
+    `<div class="row"><span>${esc(c.name)} <span class="muted">${esc(c.label)}${c.qty>1?' x'+c.qty:''}</span></span><span>${kes(c.price*c.qty)}<button class="x" data-i="${i}">&times;</button></span></div>`).join('')
+    ||'<div class="muted">Tap a product to start a sale.</div>'}</div>
+    <div class="pay">${['Cash','M-Pesa','Other'].map(m=>`<button data-m="${m}" class="${pay===m?'on':''}">${m}</button>`).join('')}</div>
+    <button class="go" id="done" ${cart.length?'':'disabled'}>Complete sale ${total?kes(total):''}</button></div>`;
+  bar.querySelectorAll('.x').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.i,1);renderCart()});
+  bar.querySelectorAll('.pay button').forEach(b=>b.onclick=()=>{pay=b.dataset.m;renderCart()});
+  $('done').onclick=()=>{
+    S.sales.unshift({id:Date.now(),t:new Date().toISOString(),pay,total,by:role,items:cart.map(c=>({...c}))});
+    cart.forEach(c=>{const p=S.products.find(x=>x.id===c.pid);if(!p)return;
+      if(c.pk){if(p.pk&&p.pk[c.pk]!=null)p.pk[c.pk]=Math.max(0,p.pk[c.pk]-c.qty)}
+      else if(p.stock!=null)p.stock=Math.max(0,r1(p.stock-c.amt*c.qty))});
+    save();toast('Sale saved: '+kes(total));cart=[];renderCart();
+  };
+}
+
+/* ---------- sell sheet ---------- */
+function openSale(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const oil=p.type==='oil',u=unit(p);
+  openSheet(`<h2>${esc(p.name)}</h2>
+  <div class="sizes">${SIZES[p.type].map(q=>
+    `<button data-q="${q}"><b>${qlabel(p,q)}</b>${kes(priceOf(p,q))}</button>`).join('')}</div>
+  <div class="loose"><b>${oil?'Any amount':'Loose powder'}</b> <span class="muted">(${kes(ref(p))} per 100${u})</span>
+    <label>Client has (KES)</label><input id="amt" type="number" inputmode="decimal" placeholder="e.g. 50">
+    <label>${oil?'Measure out (ml)':'Weigh out (grams)'}</label><input id="gr" type="number" inputmode="decimal" placeholder="e.g. 10">
+    <div class="muted" id="lt" style="margin-top:6px;min-height:1.2em"></div>
+    <div style="margin-top:6px"><button class="go" id="addLoose" disabled>Add ${oil?'oil':'loose'}</button></div></div>`);
+  const amt=$('amt'),gr=$('gr'),add=$('addLoose'),per=ref(p)/100;
+  const upd=()=>{add.disabled=!(+amt.value>0&&+gr.value>0);$('lt').textContent=oil&&+gr.value>=1000?'= '+r1(gr.value/1000)+' litres':''};
+  amt.oninput=()=>{gr.value=amt.value&&per?r1(amt.value/per):'';upd()};
+  gr.oninput=()=>{amt.value=gr.value?Math.round(gr.value*per):'';upd()};
+  add.onclick=()=>{cart.push({name:p.name,label:`loose ${r1(gr.value)}${u}`,price:Math.round(amt.value),qty:1,cat:p.type,pid:p.id,amt:r1(gr.value)});closeSheet();renderCart()};
+  $('sheet').querySelectorAll('.sizes button').forEach(b=>b.onclick=()=>{
+    const q=+b.dataset.q,label=qlabel(p,q)+(oil?'':' packet'),price=priceOf(p,q);
+    const ex=cart.find(c=>c.name===p.name&&c.label===label);
+    if(ex)ex.qty++;else cart.push({name:p.name,label,price,qty:1,cat:p.type,pid:p.id,amt:q,pk:q});
+    closeSheet();renderCart();
+  });
+}
+
+/* ---------- sales ---------- */
+function renderSales(){
+  const today=new Date().toDateString();
+  const ts=S.sales.filter(s=>new Date(s.t).toDateString()===today);
+  const sum=a=>a.reduce((x,s)=>x+s.total,0);
+  const by=m=>sum(ts.filter(s=>s.pay===m));
+  const oilT=ts.reduce((a,s)=>a+s.items.filter(i=>i.cat==='oil').reduce((x,i)=>x+i.price*i.qty,0),0);
+  $('main').innerHTML=`<div class="card"><div class="muted">Today (${ts.length} sales)</div><div class="big">${kes(sum(ts))}</div>
+    <div class="muted">Cash ${kes(by('Cash'))} | M-Pesa ${kes(by('M-Pesa'))} | Other ${kes(by('Other'))}</div>
+    <div class="muted">Herbs ${kes(sum(ts)-oilT)} | Oils ${kes(oilT)}</div></div>
+    ${salesPeriodsCard()}<button class="btn alt" id="csv">Export all sales (CSV)</button>
+    <h3>Today's sales</h3>`+(ts.map(s=>`<div class="card"><div class="row" style="border:0"><b>${new Date(s.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${esc(s.pay)}${s.by==='assistant'?' (assistant)':''}</b><b>${kes(s.total)}</b></div>
+    <div class="muted">${s.items.map(i=>esc(i.name)+' '+esc(i.label)+(i.qty>1?' x'+i.qty:'')).join(', ')}</div>
+    <button class="btn del" data-d="${s.id}" style="margin-top:8px;padding:6px 12px">Delete</button></div>`).join('')||'<p class="muted">No sales yet today.</p>');
+  $('csv').onclick=exportCSV;
+  $('main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.c){S.sales=S.sales.filter(s=>s.id!=b.dataset.d);save();render()}
+    else{b.dataset.c=1;b.textContent='Tap again to confirm'}
+  });
+}
+function exportCSV(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['Date','Time','Payment','Section','Product','Item','Qty','Line total']];
+  S.sales.forEach(s=>{const d=new Date(s.t);s.items.forEach(i=>rows.push([d.toLocaleDateString(),d.toLocaleTimeString(),s.pay,i.cat==='oil'?'Oil':'Herb',i.name,i.label,i.qty,i.price*i.qty]))});
+  const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jk-organicz-sales.csv';a.click();
+}
+
+/* ---------- products ---------- */
+function prodCard(p){return `<div class="card row" style="border-bottom:1px solid var(--line)"><span><b>${esc(p.name)}</b><br><span class="muted">${SIZES[p.type].map(q=>qlabel(p,q)+' '+kes(priceOf(p,q))).join(' | ')}</span></span><button class="btn alt" data-e="${p.id}">Edit</button></div>`}
+function renderProds(){
+  $('main').innerHTML='<div class="two"><button class="btn" id="nh">Add herb</button><button class="btn" id="no">Add oil</button></div>'
+    +'<h3>Herbs &amp; powders</h3>'+S.products.filter(p=>p.type==='herb').map(prodCard).join('')
+    +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(prodCard).join('')
+    +'<h3>Access</h3><div class="two"><button class="btn alt" id="pa">Change admin PIN</button><button class="btn alt" id="ps">Change assistant PIN</button></div>';
+  $('nh').onclick=()=>editProd(null,'herb');$('no').onclick=()=>editProd(null,'oil');
+  $('pa').onclick=()=>changePin('admin');$('ps').onclick=()=>changePin('assistant');
+  $('main').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editProd(b.dataset.e));
+}
+function editProd(id,type){
+  const ex=S.products.find(x=>x.id===id);
+  const t=ex?ex.type:type,u=t==='oil'?'ml':'g',pr=ex?ex.pr:{};
+  const qs=SIZES[t].filter(q=>q!==100);
+  openSheet(`<h2>${id?'Edit':'New'} ${t==='oil'?'oil':'herb'}</h2>
+  <label class="muted">Name</label><input id="n" value="${ex?esc(ex.name):''}">
+  <label class="muted">Price per 100${u} (KES). This sets the rate for any amount</label><input id="a100" type="number" inputmode="decimal" value="${pr[100]||''}">
+  <div class="two">${qs.map(q=>`<div><label class="muted">${qlabel({type:t},q)}${t==='oil'?'':' packet'}</label><input id="s${q}" type="number" inputmode="decimal" value="${pr[q]||''}"></div>`).join('')}</div>
+  <p class="muted">Other sizes fill in from the 100${u} price. Change one to set your own price.</p>
+  <div class="two"><button class="btn" id="sv">Save</button>${id?'<button class="btn del" id="rm">Delete</button>':'<button class="btn alt" id="cx">Cancel</button>'}</div>`);
+  qs.forEach(q=>$('s'+q).oninput=()=>$('s'+q).dataset.t=1);
+  $('a100').oninput=()=>{const v=+$('a100').value;qs.forEach(q=>{const el=$('s'+q);if(!el.dataset.t)el.value=v?Math.round(v*q/100):''})};
+  $('sv').onclick=()=>{
+    const name=$('n').value.trim(),a=+$('a100').value;
+    if(!name||!(a>0)){toast('Enter a name and a 100'+u+' price');return}
+    const np={100:a};qs.forEach(q=>np[q]=+$('s'+q).value||Math.round(a*q/100));
+    if(ex){ex.name=name;ex.pr=np}else S.products.push({id:'x'+Date.now(),name,type:t,pr:np});
+    save();closeSheet();cat=t;render();
+  };
+  if(id)$('rm').onclick=()=>{if($('rm').dataset.c){S.products=S.products.filter(x=>x.id!==id);save();closeSheet();render()}else{$('rm').dataset.c=1;$('rm').textContent='Tap again'}};
+  else $('cx').onclick=closeSheet;
+}
+
+/* ---------- login and roles ---------- */
+const hp=p=>{let x=5381;for(const c of 'jk'+p)x=(x*33^c.charCodeAt(0))>>>0;return x+''};
+function pinPad(title,sub,onDone,onCancel){
+  let v='';
+  const draw=msg=>{
+    $('main').innerHTML=`<div class="pin"><h2>${title}</h2><div class="muted">${sub||''}</div>
+    <div class="dots">${[0,1,2,3].map(i=>`<i class="${i<v.length?'f':''}"></i>`).join('')}</div><div class="err">${msg||''}</div>
+    <div class="keys">${['1','2','3','4','5','6','7','8','9','','0','b'].map(k=>`<button data-k="${k}" ${k?'':'disabled style="visibility:hidden"'}>${k==='b'?'&#9003;':k}</button>`).join('')}</div>
+    ${onCancel?'<button class="btn alt" id="pc">Cancel</button>':''}</div>`;
+    $('main').querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.k;if(k==='b')v=v.slice(0,-1);else if(v.length<4)v+=k;
+      if(v.length===4){const m=onDone(v);if(m){v='';draw(m)}}else draw();
+    });
+    if(onCancel)$('pc').onclick=onCancel;
+  };
+  draw();
+}
+function renderLogin(){
+  $('cartbar').innerHTML='';
+  if(!S.pins.admin)return pinPad('Set admin PIN','This is yours. It opens sales and stock.',p=>{S.pins.admin=hp(p);save();renderLogin()});
+  if(!S.pins.assistant)return pinPad('Set assistant PIN','For the shop assistant. It must be different.',p=>{if(hp(p)===S.pins.admin)return 'Use a different PIN';S.pins.assistant=hp(p);save();renderLogin()});
+  pinPad('JK ORGANICZ','Enter your PIN',p=>{
+    const x=hp(p);role=x===S.pins.admin?'admin':x===S.pins.assistant?'assistant':null;
+    if(!role)return 'Wrong PIN';view='sell';render();
+  });
+}
+function changePin(who){
+  const other=who==='admin'?'assistant':'admin';
+  pinPad('New '+who+' PIN','Enter 4 digits',p=>{
+    if(hp(p)===S.pins[other])return 'That PIN is used by the '+other;
+    S.pins[who]=hp(p);save();toast('PIN changed');render();
+  },()=>render());
+}
+
+/* ---------- stock (admin) ---------- */
+const fq=(p,v)=>v>=1000?r1(v/1000)+(p.type==='oil'?' L':' kg'):r1(v)+unit(p);
+const PKLOW=5;
+function periodTotals(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  const wk=new Date(y,m,n.getDate()-((n.getDay()+6)%7));wk.setHours(0,0,0,0);
+  const t=d=>{const a=S.sales.filter(s=>new Date(s.t)>=d);return {n:a.length,v:a.reduce((x,s)=>x+s.total,0)}};
+  return {wk:t(wk),mo:t(new Date(y,m,1)),yr:t(new Date(y,0,1))};
+}
+function salesPeriodsCard(){
+  const t=periodTotals();
+  return '<div class="card"><b>Sales totals</b>'+[['This week','wk'],['This month','mo'],['This year','yr']].map(([l,k])=>
+    `<div class="row"><span>${l} <span class="muted">(${t[k].n} sales)</span></span><b>${kes(t[k].v)}</b></div>`).join('')+'<div class="muted" style="margin-top:6px">Week starts on Monday.</div></div>';
+}
+function valuationCard(){
+  let vH=0,vO=0,pkN=0,gH=0,mO=0;
+  S.products.forEach(p=>{
+    let v=0;const k=p.pk||{};
+    Object.keys(k).forEach(q=>{v+=k[q]*priceOf(p,+q);pkN+=k[q]});
+    if(p.stock!=null){v+=p.stock*ref(p)/100;if(p.type==='oil')mO+=p.stock;else gH+=p.stock}
+    if(p.type==='oil')vO+=v;else vH+=v;
+  });
+  return `<div class="card"><div class="muted">Stock value at selling prices</div><div class="big">${kes(vH+vO)}</div>
+    <div class="row"><span>Herbs &amp; powders</span><b>${kes(vH)}</b></div>
+    <div class="row"><span>Essential oils</span><b>${kes(vO)}</b></div>
+    <div class="row"><span>Sachets and bottles in stock</span><b>${pkN.toLocaleString()}</b></div>
+    <div class="row"><span>Loose powder</span><b>${fq({type:'herb'},gH)}</b></div>
+    <div class="row"><span>Loose oil</span><b>${fq({type:'oil'},mO)}</b></div></div>`;
+}
+function stockInfo(p){
+  const lowPk=p.lowPk??PKLOW,pk=p.pk||{};
+  const sizes=SIZES[p.type].filter(q=>pk[q]!=null);
+  const flags=sizes.some(q=>pk[q]<=lowPk)||(p.stock!=null&&p.stock<=(p.low??500));
+  return {pk,sizes,lowPk,flags};
+}
+function renderStock(){
+  const row=p=>{const i=stockInfo(p);
+    const pkTxt=i.sizes.length?i.sizes.map(q=>`<span class="${i.pk[q]<=i.lowPk?'low':''}">${qlabel(p,q)} x ${i.pk[q]}</span>`).join(' | '):'no counts yet';
+    const lo=p.stock!=null?`<br><span class="${p.stock<=(p.low??500)?'low':'muted'}">Loose: ${fq(p,p.stock)}</span>`:'';
+    return `<div class="card row" style="border-bottom:1px solid var(--line);align-items:flex-start"><span><b>${esc(p.name)}</b><br><span class="muted">${pkTxt}</span>${lo}</span><button class="btn alt" data-s="${p.id}">Update</button></div>`};
+  const n=S.products.filter(p=>stockInfo(p).flags).length;
+  $('main').innerHTML=`<div class="card"><div class="muted">Products running low</div><div class="big">${n}</div></div>
+    <h3>Herbs &amp; powders</h3>`+S.products.filter(p=>p.type==='herb').map(row).join('')
+    +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(row).join('')+'<h3>Totals</h3>'+valuationCard()+salesPeriodsCard();
+  $('main').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>editStock(b.dataset.s));
+}
+function editStock(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const u=unit(p),big=u==='g'?'kg':'L',pk=p.pk||{},word=p.type==='oil'?'bottles':'sachets';
+  openSheet(`<h2>${esc(p.name)}</h2>
+  <b>How many ${word} of each size</b>
+  ${SIZES[p.type].map(q=>`<div class="row"><span>${qlabel(p,q)} ${word}<br><span class="muted">now: ${pk[q]!=null?pk[q]:'not set'}</span></span><input id="k${q}" type="number" inputmode="numeric" placeholder="0" style="width:110px"></div>`).join('')}
+  <b style="display:block;margin-top:14px">Loose ${u==='g'?'powder':'oil'}</b><span class="muted">now: ${p.stock!=null?fq(p,p.stock):'not set'}</span>
+  <div class="two" style="margin-top:6px"><input id="sa" type="number" inputmode="decimal" placeholder="e.g. 2"><select id="su"><option value="1">${u}</option><option value="1000">${big}</option></select></div>
+  <p class="muted">Leave any box empty to keep it as it is.</p>
+  <div class="two"><button class="btn" id="sadd">Add to stock</button><button class="btn alt" id="sset">Set totals</button></div>
+  <b style="display:block;margin-top:16px">Warn me when</b>
+  <div class="two"><div><label class="muted">${word} below</label><input id="sw" type="number" inputmode="numeric" value="${p.lowPk??PKLOW}"></div>
+  <div><label class="muted">Loose below (${u})</label><input id="sl" type="number" inputmode="decimal" value="${p.low??500}"></div></div>
+  <button class="btn alt" id="slv" style="margin-top:8px">Save warning levels</button>`);
+  const apply=add=>{
+    const o={};SIZES[p.type].forEach(q=>{const v=$('k'+q).value;if(v!=='')o[q]=Math.max(0,Math.round(+v))});
+    const lv=$('sa').value,l=lv===''?null:(+lv)*(+$('su').value);
+    if(!Object.keys(o).length&&l==null){toast('Enter an amount');return}
+    p.pk=p.pk||{};Object.keys(o).forEach(q=>{p.pk[q]=add?(p.pk[q]||0)+o[q]:o[q]});
+    if(l!=null)p.stock=r1(add?(p.stock||0)+l:l);
+    save();closeSheet();render();
+  };
+  $('sadd').onclick=()=>apply(true);$('sset').onclick=()=>apply(false);
+  $('slv').onclick=()=>{p.lowPk=Math.max(0,Math.round(+$('sw').value||0));p.low=+$('sl').value||0;save();closeSheet();render()};
+}
+
+/* ---------- shell ---------- */
+function openSheet(h){$('sheet').innerHTML=h;$('bg').style.display='flex'}
+function closeSheet(){$('bg').style.display='none'}
+$('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+setInterval(()=>$('clock').textContent=new Date().toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}),1000);
+$('lock').onclick=()=>{role=null;cart=[];render()};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
