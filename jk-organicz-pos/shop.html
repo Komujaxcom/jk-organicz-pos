@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JK ORGANICZ | Herbs and Essential Oils</title>
+<meta name="description" content="Natural herbal powders and essential oils from JK ORGANICZ. Order online for delivery.">
+<meta name="theme-color" content="#1f4a34">
+<style>
+:root{--ink:#17261d;--green:#1f4a34;--leaf:#dfe9d2;--gold:#e6a817;--paper:#f6f7f2;--line:#d3dccb;--red:#b3402a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:90px}
+header{background:var(--green);color:#fff;padding:22px 18px 18px}
+header b{font-family:Georgia,serif;font-size:1.6rem;letter-spacing:.05em;display:block}
+header span{opacity:.85;font-size:.95rem}
+.wrap{max-width:640px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:8px;margin:6px 0 12px}
+.tabs button{flex:1;padding:12px 4px;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:10px;font-size:1rem}
+.tabs button.on{background:var(--green);color:#fff;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-left:8px solid var(--c,#7aa859);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 14px;border:0;background:none;text-align:left;font-size:1.1rem;font-weight:600;color:var(--ink)}
+.head small{display:block;font-weight:400;color:#5b6c60;font-size:.85rem;margin-top:2px}
+.body{padding:0 14px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chips button{padding:10px 12px;border:1px solid var(--green);background:#fff;border-radius:10px;font-size:.95rem;color:var(--ink)}
+.chips button.on{background:var(--green);color:#fff}
+.chips button b{display:block}
+.buy{display:flex;gap:10px;align-items:center}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff}
+.qty button{width:42px;height:44px;border:0;background:none;font-size:1.3rem;color:var(--green)}
+.qty span{min-width:28px;text-align:center;font-weight:700}
+.add{flex:1;padding:13px;border:0;border-radius:10px;background:var(--gold);color:var(--ink);font-weight:700;font-size:1rem}
+.info h4{margin:14px 0 4px;font-family:Georgia,serif;color:var(--green)}
+.info p,.info ul,.info ol{margin:0;padding-left:20px;line-height:1.5}
+.info p{padding:0}
+.note{font-size:.8rem;color:#5b6c60;line-height:1.5;padding:8px 14px 20px;max-width:640px;margin:0 auto}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--green)}
+#bar button{width:100%;padding:15px;border:0;border-radius:10px;background:var(--green);color:#fff;font-size:1.1rem;font-weight:700}
+.bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}
+.sheet{background:var(--paper);width:100%;max-width:640px;margin:0 auto;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-family:Georgia,serif}
+label{display:block;font-size:.85rem;margin:10px 0 4px;color:#33473a}
+input,textarea{width:100%;padding:12px;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit}
+.line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.line button{border:0;background:none;color:var(--red);font-size:1.2rem}
+.go{width:100%;margin-top:14px;padding:15px;border:0;border-radius:10px;background:var(--gold);color:var(--ink);font-size:1.1rem;font-weight:700}
+.go:disabled{background:#e7e7e0;color:#999}
+.alt{width:100%;margin-top:10px;padding:13px;border:1px solid var(--green);border-radius:10px;background:#fff;color:var(--green);font-size:1rem;display:block;text-align:center;text-decoration:none}
+.err{color:var(--red);min-height:1.2em;margin-top:8px;font-size:.9rem}
+.muted{color:#5b6c60;font-size:.85rem}
+.hp{position:absolute;left:-9999px;opacity:0}
+</style>
+</head>
+<body>
+<header><b>JK ORGANICZ</b><span>Natural herbs &amp; essential oils. Order online, no account needed.</span></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="list"></div></div>
+<div class="note">The information on this page is general guidance based on traditional use. It is not medical advice. Please speak to a doctor before use if you are pregnant, breastfeeding, taking medication or have a health condition.</div>
+<div id="bar"></div>
+<div class="bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<script src="config.js"></script>
+<script>
+const CFG=window.JK_CONFIG||{};
+const COLORS=['#7aa859','#e6a817','#c46a3b','#5e8f6c','#a3b844','#8a6b4f','#4f8f8a','#b88a2e'];
+const SIZES={herb:[50,100,150],oil:[50,100,250,500,1000]};
+const ql=(t,q)=>t==='oil'?(q>=1000?(q/1000)+'L':q+'ml'):q+'g';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kes=n=>'KES '+Math.round(n).toLocaleString();
+const price=(p,q)=>+(p.pr&&p.pr[q])||Math.round(+p.pr[100]*q/100);
+const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
+const $=id=>document.getElementById(id);
+let P=[],cat='herb',cart=[],openId=null,sel={},qty={},err='';
+
+async function load(){
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/products?select=id,data&order=id',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}});
+    if(!r.ok)throw 0;
+    P=(await r.json()).map(x=>({id:x.id,...x.data})).filter(p=>p.pr&&p.pr[100]&&!p.hide);
+  }catch(e){err='We could not load the products. Please check your internet and refresh.'}
+  render();
+}
+function render(){
+  $('tabs').innerHTML=[['herb','Herbs & powders'],['oil','Essential oils']].map(([k,l])=>`<button data-c="${k}" class="${cat===k?'on':''}">${l.replace('&','&amp;')}</button>`).join('');
+  const list=P.filter(p=>p.type===cat);
+  $('list').innerHTML=err?`<p class="muted">${err}</p>`:list.length?list.map((p,i)=>card(p,i)).join(''):'<p class="muted">Nothing to show here yet. Please check back soon.</p>';
+  const n=cart.reduce((a,c)=>a+c.qty,0),t=cart.reduce((a,c)=>a+c.qty*c.price,0);
+  $('bar').style.display=n?'block':'none';
+  $('bar').innerHTML=n?`<button id="view">View my order (${n}) - ${kes(t)}</button>`:'';
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;openId=null;render()});
+  document.querySelectorAll('.head').forEach(b=>b.onclick=()=>{openId=openId===b.dataset.id?null:b.dataset.id;render()});
+  document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{sel[b.dataset.p]=+b.dataset.sz;render()});
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;qty[id]=Math.max(1,Math.min(99,(qty[id]||1)+(+b.dataset.q)));render()});
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(b.dataset.add));
+  if($('view'))$('view').onclick=checkout;
+}
+function card(p,i){
+  const sizes=SIZES[p.type],s=sel[p.id]||100,q=qty[p.id]||1,open=openId===p.id;
+  const from=Math.min(...sizes.map(z=>price(p,z)));
+  let h=`<div class="card" style="--c:${COLORS[i%COLORS.length]}"><button class="head" data-id="${esc(p.id)}"><span>${esc(p.name)}<small>From ${kes(from)}</small></span><span>${open?'&#9650;':'&#9660;'}</span></button>`;
+  if(open){
+    h+=`<div class="body"><div class="muted">Choose a size</div><div class="chips">${sizes.map(z=>`<button data-p="${esc(p.id)}" data-sz="${z}" class="${s===z?'on':''}"><b>${ql(p.type,z)}</b>${kes(price(p,z))}</button>`).join('')}</div>
+    <div class="buy"><div class="qty"><button data-p="${esc(p.id)}" data-q="-1">&minus;</button><span>${q}</span><button data-p="${esc(p.id)}" data-q="1">+</button></div><button class="add" data-add="${esc(p.id)}">Add to order - ${kes(price(p,s)*q)}</button></div><div class="info">`;
+    if(p.about)h+=`<h4>About</h4><p>${esc(p.about)}</p>`;
+    if(p.benefits)h+=`<h4>Benefits</h4><ul>${lines(p.benefits).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    if(p.prep)h+=`<h4>How to prepare</h4><ol>${lines(p.prep).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+    h+='</div></div>';
+  }
+  return h+'</div>';
+}
+function addToCart(id){
+  const p=P.find(x=>x.id===id);if(!p)return;
+  const size=sel[id]||100,n=qty[id]||1,ex=cart.find(c=>c.pid===id&&c.size===size);
+  if(ex)ex.qty+=n;else cart.push({pid:id,name:p.name,cat:p.type,size,label:ql(p.type,size),qty:n,price:price(p,size)});
+  qty[id]=1;openId=null;render();
+}
+
+/* ---------- checkout ---------- */
+function saved(){try{return JSON.parse(localStorage.getItem('jk_cust'))||{}}catch(e){return{}}}
+function checkout(){
+  const d=saved(),total=()=>cart.reduce((a,c)=>a+c.qty*c.price,0);
+  const draw=()=>{
+    if(!cart.length){closeSheet();render();return}
+    $('sheet').innerHTML=`<h2>Your order</h2>${cart.map((c,i)=>`<div class="line"><span>${esc(c.name)} ${esc(c.label)} x ${c.qty}</span><span>${kes(c.price*c.qty)} <button data-r="${i}">&times;</button></span></div>`).join('')}
+    <div class="line"><b>Total</b><b>${kes(total())}</b></div><div class="muted">Delivery fee, if any, is confirmed when we call you. You pay on delivery.</div>
+    <label>Your name</label><input id="nm" autocomplete="name" value="${esc(d.name||'')}">
+    <label>Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="07xx xxx xxx" value="${esc(d.phone||'')}">
+    <label>Delivery address</label><textarea id="ad" rows="2" autocomplete="street-address" placeholder="Estate, street, building, landmark">${esc(d.address||'')}</textarea>
+    <label>Note (optional)</label><input id="nt" placeholder="Anything we should know?">
+    <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="err" id="er"></div><button class="go" id="place">Place order</button><button class="alt" id="back">Keep shopping</button>`;
+    $('sheet').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{keep();cart.splice(+b.dataset.r,1);draw();render()});
+    $('back').onclick=()=>{keep();closeSheet()};
+    $('place').onclick=place;
+  };
+  const keep=()=>{if($('nm')){d.name=$('nm').value;d.phone=$('ph').value;d.address=$('ad').value}};
+  draw();$('bg').style.display='flex';
+}
+async function place(){
+  const name=$('nm').value.trim(),phone=$('ph').value.trim(),address=$('ad').value.trim(),note=$('nt').value.trim();
+  const digits=phone.replace(/\D/g,'');
+  if(name.length<2)return $('er').textContent='Please enter your name.';
+  if(digits.length<9||digits.length>15)return $('er').textContent='Please enter a valid phone number.';
+  if(address.length<5)return $('er').textContent='Please enter your delivery address.';
+  if($('hp').value)return;
+  $('place').disabled=true;$('place').textContent='Sending...';$('er').textContent='';
+  const items=cart.map(c=>({pid:c.pid,name:c.name,cat:c.cat,size:c.size,label:c.label,qty:c.qty,price:c.price}));
+  const total=items.reduce((a,c)=>a+c.qty*c.price,0);
+  const id='o'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/orders',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({id,t:new Date().toISOString(),name,phone,address,note:note||null,items,total,status:'new'})});
+    if(!r.ok)throw 0;
+  }catch(e){$('er').textContent='Sorry, the order did not go through. Please check your internet and try again.';$('place').disabled=false;$('place').textContent='Place order';return}
+  try{localStorage.setItem('jk_cust',JSON.stringify({name,phone,address}))}catch(e){}
+  const code=id.slice(-5).toUpperCase();
+  const msg=`Hello JK ORGANICZ, I placed order #${code}:\n`+items.map(i=>`${i.name} ${i.label} x ${i.qty}`).join('\n')+`\nTotal: ${kes(total)}\nName: ${name}\nAddress: ${address}`;
+  const wa=CFG.whatsapp?`<a class="alt" target="_blank" rel="noopener" href="https://wa.me/${String(CFG.whatsapp).replace(/\D/g,'')}?text=${encodeURIComponent(msg)}">Also send this order on WhatsApp</a>`:'';
+  $('sheet').innerHTML=`<h2>Thank you, ${esc(name.split(' ')[0])}!</h2><p>Your order <b>#${code}</b> for <b>${kes(total)}</b> has been received. We will call you on <b>${esc(phone)}</b> to confirm and arrange delivery.</p>${wa}<button class="go" id="fin">Done</button>`;
+  cart=[];render();$('fin').onclick=closeSheet;
+}
+function closeSheet(){$('bg').style.display='none'}
+$('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
+if(!CFG.url||!CFG.key){$('list').innerHTML='<p class="muted">This shop is not connected yet.</p>'}else load();
+</script>
+</body>
+</html>
