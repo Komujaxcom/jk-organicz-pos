@@ -1,5 +1,4 @@
-// Paste the two values from Supabase: Project Settings > API
 window.JK_CONFIG={
-  url:'',   // example: 'https://abcdxyz.supabase.co'
-  key:''    // the Publishable key (or the older anon key). Never the secret / service_role key.
+  url:'https://mvddslzqdpnitolwprrk.supabase.co',
+  key:'sb_publishable_yWokbJuRJIGwDUMLJK42OQ_jF96Sl4b'
 };
