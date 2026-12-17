@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>JK ORGANICZ POS</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1f4a34">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -80,7 +80,7 @@ nav button{font-size:.88rem}textarea{width:100%;padding:12px;font-size:1rem;bord
 <div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js"></script>
+<script src="/config.js"></script>
 <script>
 const CFG=window.JK_CONFIG||{};
 const KEY='jk_organicz_pos_v2';
@@ -155,7 +155,7 @@ async function pull(){
     }else S.products=pr.map(x=>({id:x.id,...x.data}));
     if(role==='admin'){
       const y=new Date(new Date().getFullYear(),0,1).toISOString();
-      S.sales=(await g('sales?select=*&t=gte.'+y+'&order=t.desc,id')).map(x=>({id:x.id,t:x.t,pay:x.pay,total:+x.total,by:x.by_role,items:x.items}));
+      S.sales=(await g('sales?select=*&t=gte.'+y+'&order=t.desc,id')).map(x=>({id:x.id,t:x.t,pay:x.pay,total:+x.total,by:x.by_role,ref:x.ref,items:x.items}));
       S.lv={};(await g('stock_levels?select=*&order=product_id,key')).forEach(x=>S.lv[x.product_id+'|'+x.key]={q:+x.qty,tr:!!x.tracked});
     }
     try{
@@ -241,13 +241,7 @@ function renderCart(){
     <button class="go" id="done" ${cart.length?'':'disabled'}>Complete sale ${total?kes(total):''}</button></div>`;
   bar.querySelectorAll('.x').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.i,1);renderCart()});
   bar.querySelectorAll('.pay button').forEach(b=>b.onclick=()=>{pay=b.dataset.m;renderCart()});
-  $('done').onclick=()=>{
-    const sale={id:'s'+uid(),t:nowIso(),pay,total,by:role,items:cart.map(c=>({...c}))};
-    S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay,total,by_role:role,items:sale.items}});
-    queueMoves(movesFor(sale,-1),'sale',sale.id);
-    if(role==='admin')S.sales.unshift(sale);
-    save();toast('Sale saved: '+kes(total));cart=[];renderCart();updStatus();sync();
-  };
+  $('done').onclick=()=>{if(pay==='M-Pesa'&&total>0&&CFG.mpesa)mpesaFlow({amount:total,onPaid:ref=>recordSale(total,ref)});else recordSale(total,null)};
 }
 
 /* ---------- sell sheet ---------- */
@@ -286,7 +280,7 @@ function renderSales(){
     <div class="muted">Cash ${kes(by('Cash'))} | M-Pesa ${kes(by('M-Pesa'))} | Other ${kes(by('Other'))}</div>
     <div class="muted">Herbs ${kes(sum(ts)-oilT)} | Oils ${kes(oilT)}</div></div>
     ${salesPeriodsCard()}<button class="btn alt" id="csv">Export this year's sales (CSV)</button>
-    <h3>Today's sales</h3>`+(ts.map(s=>`<div class="card"><div class="row" style="border:0"><b>${new Date(s.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${esc(s.pay)}${s.by==='assistant'?' (assistant)':''}</b><b>${kes(s.total)}</b></div>
+    <h3>Today's sales</h3>`+(ts.map(s=>`<div class="card"><div class="row" style="border:0"><b>${new Date(s.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${esc(s.pay)}${s.ref?' '+esc(s.ref):''}${s.by==='assistant'?' (assistant)':''}</b><b>${kes(s.total)}</b></div>
     <div class="muted">${s.items.map(i=>esc(i.name)+' '+esc(i.label)+(i.qty>1?' x'+i.qty:'')).join(', ')}</div>
     <button class="btn del" data-d="${s.id}" style="margin-top:8px;padding:6px 12px">Delete</button></div>`).join('')||'<p class="muted">No sales yet today.</p>');
   $('csv').onclick=exportCSV;
@@ -306,10 +300,10 @@ function exportCSV(){
 /* ---------- products ---------- */
 function prodCard(p){return `<div class="card row" style="border-bottom:1px solid var(--line)"><span><b>${esc(p.name)}</b><br><span class="muted">${SIZES[p.type].map(q=>qlabel(p,q)+' '+kes(priceOf(p,q))).join(' | ')}</span></span><button class="btn alt" data-e="${p.id}">Edit</button></div>`}
 function renderProds(){
-  $('main').innerHTML='<div class="two"><button class="btn" id="nh">Add herb</button><button class="btn" id="no">Add oil</button></div>'
+  $('main').innerHTML='<div class="two"><button class="btn" id="nh">Add herb</button><button class="btn" id="no">Add oil</button></div><button class="btn alt" id="bk" style="width:100%;margin-top:8px">Bulk import (CSV or paste)</button>'
     +'<h3>Herbs &amp; powders</h3>'+S.products.filter(p=>p.type==='herb').map(prodCard).join('')
     +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(prodCard).join('');
-  $('nh').onclick=()=>editProd(null,'herb');$('no').onclick=()=>editProd(null,'oil');
+  $('nh').onclick=()=>editProd(null,'herb');$('no').onclick=()=>editProd(null,'oil');$('bk').onclick=bulkSheet;
   $('main').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editProd(b.dataset.e));
 }
 function editProd(id,type){
@@ -397,10 +391,11 @@ function renderStock(){
     const lo=i.lo.tr?`<br><span class="${i.lo.q<=(p.low??500)?'low':'muted'}">Loose: ${fq(p,Math.max(0,i.lo.q))}</span>`:'';
     return `<div class="card row" style="border-bottom:1px solid var(--line);align-items:flex-start"><span><b>${esc(p.name)}</b><br><span class="muted">${pkTxt}</span>${lo}</span><button class="btn alt" data-s="${p.id}">Update</button></div>`};
   const n=S.products.filter(p=>stockInfo(p).flags).length;
-  $('main').innerHTML=`<div class="card"><div class="muted">Products running low</div><div class="big">${n}</div></div>
+  $('main').innerHTML=`<button class="btn alt" id="bk" style="width:100%;margin-bottom:10px">Bulk import stock and products</button><div class="card"><div class="muted">Products running low</div><div class="big">${n}</div></div>
     <h3>Herbs &amp; powders</h3>`+S.products.filter(p=>p.type==='herb').map(row).join('')
     +'<h3>Essential oils</h3>'+S.products.filter(p=>p.type==='oil').map(row).join('')+'<h3>Totals</h3>'+valuationCard()+salesPeriodsCard();
   $('main').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>editStock(b.dataset.s));
+  $('bk').onclick=bulkSheet;
 }
 function editStock(id){
   const p=S.products.find(x=>x.id===id);if(!p)return;
@@ -446,12 +441,12 @@ function setStatus(o,st){
   S.outbox.push({op:'patch',t:'orders',id:o.id,row:{status:st}});
   save();render();sync().then(()=>{if(view==='orders')render()});
 }
-function deliverOrder(o,payM){
+function deliverOrder(o,payM,ref){
   if(o.status==='delivered')return;
   const items=cleanItems(o).map(i=>({name:i.name,label:i.label,price:i.price,qty:i.qty,cat:i.cat,pid:i.pid,amt:i.size,pk:i.pid&&i.size?i.size:undefined}));
   const total=items.reduce((a,c)=>a+c.price*c.qty,0);
-  const sale={id:'s'+uid(),t:nowIso(),pay:payM,total,by:role,items};
-  S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay:payM,total,by_role:role,items}});
+  const sale={id:'s'+uid(),t:nowIso(),pay:payM,total,by:role,items,...(ref?{ref}:{})};
+  S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay:payM,total,by_role:role,items,...(ref?{ref}:{})}});
   queueMoves(movesFor(sale,-1),'sale',sale.id);
   if(role==='admin')S.sales.unshift(sale);
   closeSheet();toast('Delivered. Sale recorded: '+kes(total));setStatus(o,'delivered');
@@ -471,10 +466,12 @@ function renderOrders(){
     else if(o.status==='confirmed')b=btn('dispatch','Mark dispatched')+btn('cancel','Cancel','del');
     else if(o.status==='dispatched')b=btn('deliver','Delivered and paid')+btn('cancel','Cancel','del');
     else if(role==='admin')b=btn('del','Delete','del');
+    if(CFG.mpesa&&o.pay_status!=='paid'&&['new','confirmed','dispatched'].includes(o.status))b+=btn('mpesa','Request M-Pesa','alt');
     return `<div class="card"><div class="row" style="border:0"><b>#${esc(String(o.id).slice(-5).toUpperCase())} ${esc(o.name)}</b><span class="muted">${when}</span></div>
     <div>${it.map(i=>esc(i.name)+' '+esc(i.label)+' x '+i.qty).join('<br>')}</div>
     <div class="muted" style="margin-top:6px"><a href="tel:${esc(tel)}">${esc(o.phone)}</a> | <a href="https://wa.me/${waNum(o.phone)}" target="_blank" rel="noopener">WhatsApp</a></div>
     <div class="muted">${esc(o.address)}</div>${o.note?`<div class="muted">Note: ${esc(o.note)}</div>`:''}
+    <div class="muted">${o.pay_status==='paid'?'Paid by M-Pesa '+esc(o.pay_ref||''):(o.pay_method==='mpesa'?'Chose M-Pesa, not paid yet':'Pay on delivery')}</div>
     <div class="row" style="border:0"><b>${kes(tot)}</b><span class="muted">${OSTAT[o.status]||esc(o.status)}</span></div>${b}</div>`}).join('')||'<p class="muted">No orders here.</p>')
   +(role==='admin'?`<div class="card"><div class="muted">Customer shop link</div><b>${esc(location.origin)}/shop</b><div><button class="btn alt" id="cp" style="margin-top:8px">Copy link</button></div></div>`:'');
   $('main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ofilter=b.dataset.f;renderOrders()});
@@ -483,12 +480,206 @@ function renderOrders(){
     const o=S.orders.find(x=>x.id===b.dataset.o);if(!o)return;const a=b.dataset.a;
     if(a==='confirm')setStatus(o,'confirmed');
     else if(a==='dispatch')setStatus(o,'dispatched');
+    else if(a==='deliver'&&o.pay_status==='paid')deliverOrder(o,'M-Pesa',o.pay_ref);
+    else if(a==='mpesa'){const tot=cleanItems(o).reduce((s,i)=>s+i.price*i.qty,0);mpesaFlow({amount:tot,orderId:o.id,phone:o.phone,onPaid:ref=>{o.pay_status='paid';o.pay_ref=ref;save();render();sync().then(()=>{if(view==='orders')render()})}})}
     else if(a==='deliver'){openSheet(`<h2>How did the customer pay?</h2><div class="pay">${['Cash','M-Pesa','Other'].map(m=>`<button data-m="${m}">${m}</button>`).join('')}</div><p class="muted">This records the sale and takes the items off your stock.</p>`);
       $('sheet').querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>deliverOrder(o,x.dataset.m))}
     else if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm'}
     else if(a==='cancel')setStatus(o,'cancelled');
     else if(a==='del'){S.orders=S.orders.filter(x=>x.id!==o.id);S.outbox.push({op:'delete',t:'orders',id:o.id});save();renderOrders();sync()}
   });
+}
+
+/* ---------- bulk import (admin) ---------- */
+const TEMPLATE='name,type,price_per_100,price_50,price_150,price_250,price_500,price_1000,qty_50,qty_100,qty_150,qty_250,qty_500,qty_1000,loose\n'
+ +'Dandelion,herb,500,250,750,,,,20,50,40,,,,2000\n'
+ +'Castor oil,oil,600,,,1500,3000,6000,10,10,,5,5,2,5000\n'
+ +'Hibiscus,herb,450,,,,,,,30,,,,,\n';
+let bulkText='',bulkMode='add';
+const num=s=>{s=String(s==null?'':s).replace(/kes|ksh/ig,'').replace(/[,\s]/g,'');if(s==='')return null;const n=Number(s);return isNaN(n)||n<0?NaN:n};
+function hdrKey(h){
+  const s=String(h||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(['name','product','productname'].includes(s))return 'name';
+  if(['type','category','section'].includes(s))return 'type';
+  if(s==='price'||s.startsWith('priceper100'))return 'p100';
+  let m=s.match(/^price(\d+)$/);if(m)return 'p'+m[1];
+  m=s.match(/^(?:qty|stock|quantity|sachets|bottles)(\d+)$/);if(m)return 'k'+m[1];
+  if(s.startsWith('loose'))return 'loose';
+  return '';
+}
+function parseTable(txt){
+  txt=String(txt).replace(/^\uFEFF/,'');
+  const first=txt.split(/\r?\n/)[0]||'';
+  const d=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':',');
+  const rows=[];let row=[],cur='',q=false;
+  const end=()=>{row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]};
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;end()}
+    else cur+=c;
+  }
+  end();return rows;
+}
+function planImport(rows){
+  const keys=rows[0].map(hdrKey),seen=new Set(),out=[];
+  rows.slice(1).forEach((r,ri)=>{
+    const line=ri+2,g={};keys.forEach((k,i)=>{if(k)g[k]=String(r[i]==null?'':r[i]).trim()});
+    const name=(g.name||'').replace(/\s+/g,' ').trim();
+    if(!name){out.push({line,name:'',err:'Missing name'});return}
+    const lk=name.toLowerCase();
+    if(seen.has(lk)){out.push({line,name,err:'This name appears twice in the file'});return}
+    seen.add(lk);
+    const ex=S.products.find(p=>p.name.trim().toLowerCase()===lk);
+    const type=ex?ex.type:(/oil/i.test(g.type||'')?'oil':'herb');
+    const x={line,name,ex,type,pr:{},qty:{},loose:null},bad=[];
+    SIZES[type].forEach(q=>{
+      const p=num(g['p'+q]),k=num(g['k'+q]);
+      if(Number.isNaN(p))bad.push('price '+q);else if(p!=null)x.pr[q]=Math.round(p);
+      if(Number.isNaN(k))bad.push('qty '+q);else if(k!=null)x.qty[q]=Math.round(k);
+    });
+    const l=num(g.loose);
+    if(Number.isNaN(l))bad.push('loose');else if(l!=null)x.loose=l;
+    if(bad.length)x.err='Not a valid number in: '+bad.join(', ');
+    else if(!ex&&!x.pr[100])x.err='New product needs a price per 100'+(type==='oil'?'ml':'g');
+    out.push(x);
+  });
+  return out;
+}
+function queueProduct(p){
+  S.outbox=S.outbox.filter(o=>!(o.t==='products'&&o.row&&o.row.id===p.id));
+  S.outbox.push({op:'upsert',t:'products',row:pdata(p)});
+}
+function applyImport(ok){
+  const add=bulkMode==='add',mv=[];let nNew=0;
+  ok.forEach(x=>{
+    let p=x.ex,touch=false;
+    if(p){if(Object.keys(x.pr).length){p.pr={...p.pr,...x.pr};touch=true}}
+    else{
+      const r=x.pr[100];
+      p={id:'x'+uid(),name:x.name,type:x.type,pr:Object.fromEntries(SIZES[x.type].map(q=>[q,x.pr[q]!=null?x.pr[q]:Math.round(r*q/100)]))};
+      S.products.push(p);touch=true;nNew++;
+    }
+    if(touch)queueProduct(p);
+    Object.keys(x.qty).forEach(q=>mv.push({pid:p.id,key:q,delta:add?x.qty[q]:x.qty[q]-lvl(p.id,q).q}));
+    if(x.loose!=null)mv.push({pid:p.id,key:'loose',delta:r1(add?x.loose:x.loose-lvl(p.id,'loose').q)});
+  });
+  queueMoves(mv,add?'restock':'set',null);
+  save();closeSheet();bulkText='';render();
+  toast('Imported: '+nNew+' new, '+(ok.length-nNew)+' existing, '+mv.length+' stock entries');
+  sync().then(()=>{if(view!=='sell')render()});
+}
+function bulkSheet(){
+  openSheet(`<h2>Bulk import</h2>
+  <p class="muted">Add many products and stock counts at once, from a CSV file or cells copied from Excel or Google Sheets.</p>
+  <ol class="muted" style="padding-left:18px;line-height:1.6"><li>Download the template and fill it in.</li><li>Save it as CSV, then choose the file below, or copy the cells and paste them in the box.</li><li>Check the preview, then import.</li></ol>
+  <button class="btn alt" id="bt" style="width:100%">Download template</button>
+  <label class="muted" style="display:block;margin-top:12px">CSV file</label><input id="bf" type="file" accept=".csv,.tsv,.txt,text/csv">
+  <label class="muted" style="display:block;margin-top:10px">Or paste here, including the first row of column names</label><textarea id="bp" rows="5">${esc(bulkText)}</textarea>
+  <label class="muted" style="display:block;margin-top:10px">What should the quantities do?</label>
+  <select id="bm"><option value="add">Add to the stock I already have</option><option value="set">Set as the new totals</option></select>
+  <button class="go" id="bv" style="margin-top:14px">Preview</button>`);
+  $('bm').value=bulkMode;
+  $('bt').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([TEMPLATE],{type:'text/csv'}));a.download='jk-organicz-bulk-template.csv';a.click()};
+  $('bf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('bp').value=r.result};r.readAsText(f)};
+  $('bv').onclick=()=>{
+    bulkText=$('bp').value;bulkMode=$('bm').value;
+    const rows=parseTable(bulkText);
+    if(rows.length<2||!rows[0].some(c=>hdrKey(c)==='name')){toast('Need a first row of column names (with name) and at least one product');return}
+    bulkPreview(planImport(rows));
+  };
+}
+function bulkPreview(plan){
+  const ok=plan.filter(x=>!x.err),bad=plan.filter(x=>x.err),nNew=ok.filter(x=>!x.ex).length;
+  openSheet(`<h2>Preview</h2>
+  <div class="card"><b>${ok.length}</b> ready (${nNew} new, ${ok.length-nNew} existing)<br><span class="${bad.length?'low':'muted'}">${bad.length} with problems, which will be skipped</span></div>
+  ${bad.slice(0,30).map(x=>`<div class="low" style="margin-bottom:4px">Row ${x.line}${x.name?' ('+esc(x.name)+')':''}: ${esc(x.err)}</div>`).join('')}${bad.length>30?`<div class="muted">and ${bad.length-30} more</div>`:''}
+  <div style="max-height:34vh;overflow:auto;margin-top:8px">${ok.slice(0,80).map(x=>`<div class="row"><span>${esc(x.name)} <span class="muted">${x.ex?'existing':'new'} ${x.type}</span></span><span class="muted">${Object.keys(x.pr).length} prices, ${Object.keys(x.qty).length+(x.loose!=null?1:0)} stock</span></div>`).join('')}${ok.length>80?`<div class="muted">and ${ok.length-80} more</div>`:''}</div>
+  <div class="two" style="margin-top:12px"><button class="btn" id="bi" ${ok.length?'':'disabled'}>Import ${ok.length}</button><button class="btn alt" id="bb">Back</button></div>`);
+  $('bi').onclick=()=>applyImport(ok);
+  $('bb').onclick=bulkSheet;
+}
+
+/* ---------- M-Pesa STK push (Kopo Kopo) ---------- */
+let lastPhone='';
+function recordSale(total,ref){
+  const sale={id:'s'+uid(),t:nowIso(),pay,total,by:role,items:cart.map(c=>({...c})),...(ref?{ref}:{})};
+  S.outbox.push({op:'insert',t:'sales',row:{id:sale.id,t:sale.t,pay,total,by_role:role,items:sale.items,...(ref?{ref}:{})}});
+  queueMoves(movesFor(sale,-1),'sale',sale.id);
+  if(role==='admin')S.sales.unshift(sale);
+  save();toast('Sale saved: '+kes(total));cart=[];renderCart();updStatus();sync();
+}
+async function fnCall(path,opt={}){
+  const go=()=>fetch(path,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+((S.session&&S.session.access_token)||''),...(opt.headers||{})}});
+  let r=await go();
+  if(r.status===401&&S.session&&await refresh())r=await go();
+  return r;
+}
+function mpesaFlow({amount,orderId,phone,onPaid}){
+  let timer=null,alive=true;
+  const stop=()=>{alive=false;clearInterval(timer)};
+  const ask=msg=>{
+    alive=true;
+    openSheet(`<h2>M-Pesa payment</h2><div class="big">${kes(amount)}</div>
+    <label class="muted" style="display:block;margin-top:10px">Customer's M-Pesa number</label>
+    <input id="mp" type="tel" inputmode="tel" placeholder="07xx xxx xxx" value="${esc(phone||lastPhone)}">
+    <div class="err" id="me">${esc(msg||'')}</div>
+    <button class="go" id="ms">Send payment request</button>
+    ${orderId?'':'<button class="btn alt" id="mm" style="width:100%;margin-top:10px">Customer already paid. Record without request</button>'}
+    <button class="btn alt" id="mc" style="width:100%;margin-top:10px">Cancel</button>`);
+    $('mc').onclick=()=>{stop();closeSheet()};
+    if($('mm'))$('mm').onclick=()=>{stop();closeSheet();onPaid(null)};
+    $('ms').onclick=async()=>{
+      lastPhone=$('mp').value.trim();$('ms').disabled=true;$('me').textContent='';
+      try{
+        const r=await fnCall('/api/stk',{method:'POST',body:JSON.stringify({source:'pos',phone:lastPhone,amount,orderId})});
+        const j=await r.json().catch(()=>({}));
+        if(r.ok)return wait(j.id,lastPhone);
+        if(j.retryAfter)return cool(j.retryAfter,j.error);
+        $('me').textContent=j.error||'Could not send the request.';$('ms').disabled=false;
+      }catch(e){$('me').textContent='No internet connection.';$('ms').disabled=false}
+    };
+  };
+  const wait=(id,ph)=>{
+    const t0=Date.now();
+    openSheet(`<h2>Waiting for payment</h2><p>A request was sent to <b>${esc(ph)}</b>. Ask the customer to enter their M-Pesa PIN.</p><div class="muted" id="mt">Waiting...</div>
+    <button class="btn alt" id="mx" style="width:100%;margin-top:12px">Stop waiting</button>`);
+    $('mx').onclick=()=>{stop();closeSheet()};
+    const tick=async()=>{
+      if(!alive)return;
+      if(!$('mt')){stop();return}
+      try{
+        const r=await fetch('/api/pay-status?id='+encodeURIComponent(id));const j=await r.json();
+        if(!alive||!$('mt'))return;
+        if(j.status==='success'){stop();paid(j.ref)}
+        else if(j.status==='failed'){stop();cool(j.retryAfter||300)}
+        else if(j.status==='review'){stop();openSheet('<h2>Please check this payment</h2><p>A payment arrived but the amount does not match. Check the M-Pesa message and your Kopo Kopo account before handing over the goods.</p><button class="btn alt" id="mc2" style="width:100%">Close</button>');$('mc2').onclick=closeSheet}
+        else $('mt').textContent='Waiting... '+Math.round((Date.now()-t0)/1000)+'s';
+      }catch(e){if($('mt'))$('mt').textContent='Checking the connection...'}
+    };
+    clearInterval(timer);timer=setInterval(tick,3000);tick();
+  };
+  const paid=ref=>{
+    openSheet(`<h2 style="color:var(--green)">Payment received</h2><p>M-Pesa code: <b>${esc(ref||'')}</b></p>`);
+    setTimeout(()=>{closeSheet();onPaid(ref)},1300);
+  };
+  const cool=(secs,msg)=>{
+    let left=Math.ceil(secs);
+    openSheet(`<h2>Payment not completed</h2><p>${esc(msg||'The payment did not go through. The customer may have cancelled, typed the wrong PIN, had too little balance, or it took too long.')}</p>
+    <p><b>Please ask the customer to try again in 5 minutes.</b></p><div class="big" id="cl"></div>
+    <button class="go" id="ca" disabled>Send again</button>
+    ${orderId?'':'<button class="btn alt" id="mm" style="width:100%;margin-top:10px">Customer already paid. Record without request</button>'}
+    <button class="btn alt" id="mc" style="width:100%;margin-top:10px">Close</button>`);
+    const draw=()=>{$('cl').textContent=left>0?'Try again in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'You can try again now';$('ca').disabled=left>0};
+    draw();
+    const iv=setInterval(()=>{if(!$('cl')){clearInterval(iv);return}left--;draw();if(left<=0)clearInterval(iv)},1000);
+    $('ca').onclick=()=>{clearInterval(iv);ask()};
+    $('mc').onclick=()=>{clearInterval(iv);closeSheet()};
+    if($('mm'))$('mm').onclick=()=>{clearInterval(iv);closeSheet();onPaid(null)};
+  };
+  ask();
 }
 
 /* ---------- shell ---------- */
@@ -516,7 +707,7 @@ window.addEventListener('appinstalled',()=>{dip=null;updInstall()});
 updInstall();
 render();
 if(role)sync().then(()=>render());
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body>
-</html>  
+</html>

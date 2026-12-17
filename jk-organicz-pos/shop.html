@@ -75,7 +75,7 @@ const kes=n=>'KES '+Math.round(n).toLocaleString();
 const price=(p,q)=>+(p.pr&&p.pr[q])||Math.round(+p.pr[100]*q/100);
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
 const $=id=>document.getElementById(id);
-let P=[],cat='herb',cart=[],openId=null,sel={},qty={},err='';
+let pm='cod',P=[],cat='herb',cart=[],openId=null,sel={},qty={},err='';
 
 async function load(){
   try{
@@ -131,10 +131,14 @@ function checkout(){
     <label>Your name</label><input id="nm" autocomplete="name" value="${esc(d.name||'')}">
     <label>Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="07xx xxx xxx" value="${esc(d.phone||'')}">
     <label>Delivery address</label><textarea id="ad" rows="2" autocomplete="street-address" placeholder="Estate, street, building, landmark">${esc(d.address||'')}</textarea>
+    ${CFG.mpesa?`<label>How would you like to pay?</label><div class="chips" id="pmc"><button data-pm="cod" class="on"><b>Pay on delivery</b>Cash or M-Pesa</button><button data-pm="mpesa"><b>Pay now</b>M-Pesa prompt</button></div>
+    <div id="mpbox" style="display:none"><label>M-Pesa number to pay with</label><input id="mn" type="tel" inputmode="tel" placeholder="07xx xxx xxx" value="${esc(d.phone||'')}"></div>`:''}
     <label>Note (optional)</label><input id="nt" placeholder="Anything we should know?">
     <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="err" id="er"></div><button class="go" id="place">Place order</button><button class="alt" id="back">Keep shopping</button>`;
     $('sheet').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{keep();cart.splice(+b.dataset.r,1);draw();render()});
+    pm='cod';
+    document.querySelectorAll('#pmc button').forEach(b=>b.onclick=()=>{pm=b.dataset.pm;document.querySelectorAll('#pmc button').forEach(x=>x.classList.toggle('on',x===b));$('mpbox').style.display=pm==='mpesa'?'block':'none'});
     $('back').onclick=()=>{keep();closeSheet()};
     $('place').onclick=place;
   };
@@ -147,6 +151,8 @@ async function place(){
   if(name.length<2)return $('er').textContent='Please enter your name.';
   if(digits.length<9||digits.length>15)return $('er').textContent='Please enter a valid phone number.';
   if(address.length<5)return $('er').textContent='Please enter your delivery address.';
+  const mn=pm==='mpesa'?$('mn').value.trim():'';
+  if(pm==='mpesa'&&!/^(?:\+?254|0)[17]\d{8}$/.test(mn.replace(/\s/g,'')))return $('er').textContent='Please enter a valid M-Pesa number.';
   if($('hp').value)return;
   $('place').disabled=true;$('place').textContent='Sending...';$('er').textContent='';
   const items=cart.map(c=>({pid:c.pid,name:c.name,cat:c.cat,size:c.size,label:c.label,qty:c.qty,price:c.price}));
@@ -154,15 +160,65 @@ async function place(){
   const id='o'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   try{
     const r=await fetch(CFG.url+'/rest/v1/orders',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json',Prefer:'return=minimal'},
-      body:JSON.stringify({id,t:new Date().toISOString(),name,phone,address,note:note||null,items,total,status:'new'})});
+      body:JSON.stringify({id,t:new Date().toISOString(),name,phone,address,note:note||null,items,total,status:'new',...(pm==='mpesa'?{pay_method:'mpesa'}:{})})});
     if(!r.ok)throw 0;
   }catch(e){$('er').textContent='Sorry, the order did not go through. Please check your internet and try again.';$('place').disabled=false;$('place').textContent='Place order';return}
   try{localStorage.setItem('jk_cust',JSON.stringify({name,phone,address}))}catch(e){}
   const code=id.slice(-5).toUpperCase();
   const msg=`Hello JK ORGANICZ, I placed order #${code}:\n`+items.map(i=>`${i.name} ${i.label} x ${i.qty}`).join('\n')+`\nTotal: ${kes(total)}\nName: ${name}\nAddress: ${address}`;
-  const wa=CFG.whatsapp?`<a class="alt" target="_blank" rel="noopener" href="https://wa.me/${String(CFG.whatsapp).replace(/\D/g,'')}?text=${encodeURIComponent(msg)}">Also send this order on WhatsApp</a>`:'';
-  $('sheet').innerHTML=`<h2>Thank you, ${esc(name.split(' ')[0])}!</h2><p>Your order <b>#${code}</b> for <b>${kes(total)}</b> has been received. We will call you on <b>${esc(phone)}</b> to confirm and arrange delivery.</p>${wa}<button class="go" id="fin">Done</button>`;
-  cart=[];render();$('fin').onclick=closeSheet;
+  const o={id,name,phone,code,total,msg,mn};
+  cart=[];render();
+  if(pm==='mpesa')payFlow(o);else thanks(o);
+}
+function thanks(o){
+  const wa=CFG.whatsapp?`<a class="alt" target="_blank" rel="noopener" href="https://wa.me/${String(CFG.whatsapp).replace(/\D/g,'')}?text=${encodeURIComponent(o.msg)}">Also send this order on WhatsApp</a>`:'';
+  $('sheet').innerHTML=`<h2>Thank you, ${esc(o.name.split(' ')[0])}!</h2><p>Your order <b>#${o.code}</b> for <b>${kes(o.total)}</b> has been received.${o.paid?` Your M-Pesa payment (<b>${esc(o.paid)}</b>) was received.`:''}${o.cod?' You chose to pay on delivery, so please have your payment ready.':''} We will call you on <b>${esc(o.phone)}</b> to confirm and arrange delivery.</p>${wa}<button class="go" id="fin">Done</button>`;
+  $('fin').onclick=closeSheet;
+}
+function payFlow(o){
+  let alive=true,timer=null;
+  const stop=()=>{alive=false;clearInterval(timer)};
+  const cod=()=>{stop();thanks({...o,cod:true})};
+  const send=async()=>{
+    alive=true;
+    $('sheet').innerHTML='<h2>Sending M-Pesa request...</h2><p class="muted">Please wait.</p>';
+    try{
+      const r=await fetch('/api/stk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'shop',orderId:o.id,phone:o.mn})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok)return wait(j.id);
+      cool(j.retryAfter||300,j.error);
+    }catch(e){cool(30,'No internet connection. Please check it and try again.')}
+  };
+  const wait=id=>{
+    const t0=Date.now();
+    $('sheet').innerHTML=`<h2>Check your phone</h2><p>We sent an M-Pesa request to <b>${esc(o.mn)}</b> for <b>${kes(o.total)}</b>. Enter your M-Pesa PIN to pay.</p><div class="muted" id="mt">Waiting...</div><button class="alt" id="cd">Pay on delivery instead</button>`;
+    $('cd').onclick=cod;
+    const tick=async()=>{
+      if(!alive)return;
+      if(!$('mt')){stop();return}
+      try{
+        const r=await fetch('/api/pay-status?id='+encodeURIComponent(id));const j=await r.json();
+        if(!alive||!$('mt'))return;
+        if(j.status==='success'){stop();thanks({...o,paid:j.ref||'received'})}
+        else if(j.status==='failed'){stop();cool(j.retryAfter||300)}
+        else if(j.status==='review'){stop();$('sheet').innerHTML='<h2>Please contact us</h2><p>We received a payment that does not match your order total. Please call us so we can sort it out.</p><button class="go" id="fin">Close</button>';$('fin').onclick=closeSheet}
+        else $('mt').textContent='Waiting... '+Math.round((Date.now()-t0)/1000)+'s';
+      }catch(e){if($('mt'))$('mt').textContent='Checking the connection...'}
+    };
+    clearInterval(timer);timer=setInterval(tick,3000);tick();
+  };
+  const cool=(secs,msg)=>{
+    let left=Math.ceil(secs);
+    $('sheet').innerHTML=`<h2>Payment not completed</h2><p>${esc(msg||'The payment did not go through. It may have been cancelled, the PIN may have been wrong, the balance may have been too low, or it took too long.')}</p>
+    <p><b>Please try again in 5 minutes.</b> Your order is saved.</p><div class="line"><b id="cl"></b></div>
+    <button class="go" id="ca" disabled>Send M-Pesa request again</button><button class="alt" id="cd">Pay on delivery instead</button>`;
+    const draw=()=>{$('cl').textContent=left>0?'Try again in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'You can try again now';$('ca').disabled=left>0};
+    draw();
+    const iv=setInterval(()=>{if(!$('cl')){clearInterval(iv);return}left--;draw();if(left<=0)clearInterval(iv)},1000);
+    $('ca').onclick=()=>{clearInterval(iv);send()};
+    $('cd').onclick=()=>{clearInterval(iv);cod()};
+  };
+  send();
 }
 function closeSheet(){$('bg').style.display='none'}
 $('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
